@@ -96,7 +96,7 @@ const milestones = [
   { id: "M5", title: "Cross-host Sample Parity & Stability", status: "done" },
   { id: "M6", title: "Cupertino Library Port", status: "done" },
   { id: "Host", title: "Native Android & iOS hosts on Impeller, dotnet new template", status: "done" },
-  { id: "RC", title: "v1.0 Release Candidate — API freeze", status: "planned" },
+  { id: "RC", title: "API freeze, then parity releases (Flutter 3.47.0)", status: "planned" },
 ] as const;
 
 const packages = [
@@ -372,8 +372,8 @@ const Index = () => {
           </span>
           <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">Current status</h2>
           <p className="mt-4 text-muted-foreground">
-            The public roadmap from core parity to a v1.0 release candidate. Every milestone up to
-            the API freeze has shipped in the 1.0 previews.
+            The public roadmap from core parity to the API freeze. Every milestone up to the freeze
+            has shipped in the previews.
           </p>
         </div>
         <ol className="mt-12 mx-auto max-w-3xl space-y-3">

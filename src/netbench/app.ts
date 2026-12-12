@@ -10,6 +10,8 @@ export const NETBENCH_ISSUES_URL = `${NETBENCH_REPO_URL}/issues`;
 /** Desktop installers (Windows, macOS, Linux); installed copies update themselves from here. */
 export const NETBENCH_RELEASES_URL = `${NETBENCH_REPO_URL}/releases/latest`;
 export const NETBENCH_APP_STORE_URL = "https://apps.apple.com/app/id6826672326";
+export const NETBENCH_GOOGLE_PLAY_URL =
+  "https://play.google.com/store/apps/details?id=net.plumix.netbench";
 
 /** Shown in the policies as the developer of the app. */
 export const NETBENCH_DEVELOPER = "Plumix-Net";
@@ -27,11 +29,11 @@ export interface StoreLink {
   id: "app-store" | "google-play";
   label: string;
   caption: string;
-  /** null until the listing is live — rendered as "coming soon". Google Play is in closed testing. */
+  /** null until the listing is live — rendered as "coming soon". */
   url: string | null;
 }
 
 export const NETBENCH_STORES: StoreLink[] = [
   { id: "app-store", label: "App Store", caption: "iPhone and iPad", url: NETBENCH_APP_STORE_URL },
-  { id: "google-play", label: "Google Play", caption: "Android phones", url: null },
+  { id: "google-play", label: "Google Play", caption: "Android phones", url: NETBENCH_GOOGLE_PLAY_URL },
 ];

@@ -152,7 +152,7 @@ const platforms = [
     icon: Smartphone,
     name: "Android & iOS",
     ui: "Plumix — Flutter-style widgets on its native hosts",
-    status: "App Store now · Google Play soon",
+    status: "App Store and Google Play",
   },
   {
     icon: Monitor,

@@ -1,4 +1,35 @@
 
+## v3.47.0-preview.3 — 2026-11-23
+- Plumix.iOS ships `buildTransitive/Plumix.iOS.targets`: Native AOT apps no longer link the private-data frameworks
+  (CoreBluetooth, Contacts, CoreLocation, Photos, HealthKit…) the SDK adds, which drew App Store ITMS-90683.
+
+## v3.47.0-preview.2 (Plumix.Material 1.11.1-preview.2, Plumix.Cupertino 1.1.7-preview.2) — 2026-11-23
+- Trim/Native AOT clean: `IsAotCompatible` on every package; service-extension, navigation-event and inspector
+  JSON go through the Dart-shaped `Json.Encode` instead of reflection-based `JsonSerializer`.
+- Pins moved to `material_ui` 1.11.1 / `cupertino_ui` 1.1.7 (`dart_sample`, `AGENTS.md`); the open delta is the
+  re-port table in `docs/ai/BACKLOG.md`. The ink-sparkle shader source moved to `material_ui/lib/shaders/`.
+- Breaking: Cupertino deltas absorbed — tinted button light opacity 0.12 → 0.18 (`constants.dart`), disabled
+  `CupertinoSlider` at 0.5 opacity (`slider.dart`), magnifier focal point follows the in/out animation
+  (`magnifier.dart`), localized action-sheet label (`dialog.dart`), `NoDefaultCupertinoThemeData` equality
+  includes `selectionHandleColor` (`theme.dart`); `CupertinoTabBar` accepts one item (`bottom_tab_bar.dart`).
+- Breaking: Material deltas absorbed — weighted carousel max scroll extent (`carousel.dart`), snack bar overflow
+  spacer and scaled action width (`snack_bar.dart`), header/button/selected/container semantics (`drawer_header`,
+  `popup_menu`, `autocomplete`, `expansion_tile`), indicator repaints its `Material` (`navigation_bar.dart`),
+  bottom sheet closes within tolerance and disposes drag-end curves (`bottom_sheet.dart`), contrast-level
+  tolerance (`color_scheme.dart`), disabled selected switch thumb uses `surface` (`switch.dart`).
+
+## v3.47.0-preview.1 (Plumix.Material 1.11.1-preview.1, Plumix.Cupertino 1.1.7-preview.1) — 2026-11-23
+- Breaking: versions follow the ported upstream (`docs/VERSIONING.md`): Plumix and hosts `3.47.0-preview.N` (Flutter),
+  `Plumix.Material` `1.11.1-preview.N` (`material_ui`), `Plumix.Cupertino` `1.1.7-preview.N` (`cupertino_ui`).
+- Release: numbers live in `src/Versions.props`; tags `v*`, `material-v*`, `cupertino-v*` (`scripts/release_plan.sh`);
+  the template stamps `Plumix.Material` at its own version.
+- Breaking: `Plumix.Avalonia.Android` (`PlumixMainActivity`) and `AndroidActivityDelegate` are removed; Android apps
+  use the native host `Plumix.Android` (`PlumixActivity`). The Avalonia Android sample is gone too.
+- Samples: the Avalonia iOS head and `NetBench.Impeller.Android` are removed; the native heads are
+  `Plumix.Sample.Android` and `Plumix.Sample.iOS` (were `Plumix.Sample.Impeller.*`).
+- `Plumix.Avalonia` drops its Avalonia-on-Android paths: `TopLevel.BackRequested`, the touch slop, bar colours by
+  reflection, the `android` key message, Android node classes and `IActivityApplicationLifetime` in `Run`.
+
 ## v1.0.0-preview.9 — 2026-11-23
 - New template package `Plumix.Templates`: `dotnet new plumix-app` creates shared widgets with Desktop (Avalonia),
   Android and iOS (native hosts) projects; `--desktop/--android/--ios false` drop a head, `--application-id` sets

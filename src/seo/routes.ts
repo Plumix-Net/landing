@@ -10,12 +10,16 @@
  */
 
 import { BLOG_POSTS, type BlogPost } from "../blog/posts";
-import { NETBENCH_APP_STORE_URL, NETBENCH_RELEASES_URL } from "../netbench/app";
+import {
+  NETBENCH_APP_STORE_URL,
+  NETBENCH_GOOGLE_PLAY_URL,
+  NETBENCH_RELEASES_URL,
+} from "../netbench/app";
 
 export const SITE_URL = "https://plumix.net";
 export const GITHUB_URL = "https://github.com/Plumix-Net/Plumix";
 /** Latest Plumix release on NuGet. Bump together with the hero badge on the homepage. */
-export const PLUMIX_VERSION = "1.0.0-preview.9";
+export const PLUMIX_VERSION = "3.47.0-preview.3";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
   "Plumix — Flutter's Widget, Element and RenderObject architecture in C#";
@@ -85,7 +89,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is Plumix production ready?",
-    a: "Not yet. Plumix 1.0 is in preview (1.0.0-preview packages on NuGet). The framework core, rendering, gestures, navigation, scrolling, and the Material and Cupertino libraries are strict ports of Flutter 3.47, and the native Android and iOS hosts have shipped. The next step is a v1.0 release candidate with an API freeze. NetBench, a load-testing app built on the previews, is on the App Store.",
+    a: "Not yet. Plumix is in preview: packages carry the version of the upstream they port (Plumix 3.47.0-preview for Flutter 3.47.0) and keep the -preview suffix until the port matches it in full. The framework core, rendering, gestures, navigation, scrolling, and the Material and Cupertino libraries are strict ports of Flutter 3.47, and the native Android and iOS hosts have shipped. The next step is the API freeze, followed by the parity releases. NetBench, a load-testing app built on the previews, is on the App Store and Google Play.",
   },
   {
     q: "Does Plumix support hot reload?",
@@ -341,8 +345,12 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
         operatingSystem: "Android, iOS, Windows, macOS, Linux",
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         publisher: { "@id": `${SITE_URL}/#organization` },
-        downloadUrl: [NETBENCH_APP_STORE_URL, NETBENCH_RELEASES_URL],
-        sameAs: ["https://github.com/Plumix-Net/NetBench", NETBENCH_APP_STORE_URL],
+        downloadUrl: [NETBENCH_APP_STORE_URL, NETBENCH_GOOGLE_PLAY_URL, NETBENCH_RELEASES_URL],
+        sameAs: [
+          "https://github.com/Plumix-Net/NetBench",
+          NETBENCH_APP_STORE_URL,
+          NETBENCH_GOOGLE_PLAY_URL,
+        ],
       },
     ],
   }),
