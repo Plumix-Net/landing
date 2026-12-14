@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Github } from "lucide-react";
+import { Github, Send } from "lucide-react";
 
 export const SiteFooter = () => {
   return (
@@ -63,6 +63,11 @@ export const SiteFooter = () => {
             <li>
               <a href="https://github.com/Plumix-Net/Plumix" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground">
                 <Github className="h-3.5 w-3.5" /> GitHub
+              </a>
+            </li>
+            <li>
+              <a href="https://t.me/egorozh_public" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground">
+                <Send className="h-3.5 w-3.5" /> Telegram
               </a>
             </li>
             <li>
