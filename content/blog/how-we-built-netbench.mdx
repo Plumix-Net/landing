@@ -1,0 +1,257 @@
+[NetBench](/netbench) is an HTTP load-testing tool: you give it a URL, a number of virtual users and a
+duration, and it shows requests per second, errors and latency percentiles while the run is going.
+It runs on Windows, macOS and Linux, and on phones, where it is on the App Store and Google Play.
+
+We built it for two reasons. We wanted a small tool like this, and we needed a real app to put
+Plumix through everything a sample gallery never meets: store review, screen readers, a keyboard
+that opens at the wrong moment, release pipelines. This post is about how the app is put together
+and what it found. The code is [on GitHub](https://github.com/Plumix-Net/NetBench).
+
+## One project, two UI stacks
+
+NetBench has a desktop UI in Avalonia with XAML and view models, and a mobile UI in Plumix with
+widgets and cubits. Both live in one project. Each platform picks its half at compile time, with no
+`#if` in the code:
+
+```xml
+<!-- mobile targets: no desktop presentation -->
+<ItemGroup Condition="'$(IsMobileTarget)' == 'true'">
+  <Compile Remove="Desktop\**;Features\**\Presentation\Desktop\**" />
+  <AvaloniaXaml Remove="Desktop\**;Features\**\Presentation\Desktop\**" />
+</ItemGroup>
+
+<!-- desktop target: no mobile presentation -->
+<ItemGroup Condition="'$(IsMobileTarget)' != 'true'">
+  <Compile Remove="Mobile\**;Features\**\Presentation\Mobile\**" />
+  <AvaloniaXaml Remove="Mobile\**;Features\**\Presentation\Mobile\**" />
+</ItemGroup>
+```
+
+Each feature folder has the same three layers: `Domain`, `Data` and `Presentation`, and
+`Presentation` splits into `Desktop` and `Mobile`.
+
+Only the domain and data layers are shared: the engine, the statistics, scenarios, report storage
+and export. That is about 1,600 lines. View models are not shared: each stack keeps its own idiom,
+view models with compiled bindings on desktop and immutable state records in a `Cubit` on mobile.
+The mobile presentation is about 3,800 lines, and the desktop one is about 3,100 with its XAML.
+
+Why two stacks at all? A desktop load tester wants dense tables, resizable panes and keyboard
+shortcuts, and Avalonia's controls give you those. A phone wants a touch-first Material UI, and
+that is what Plumix is for. The split also made NetBench a fair comparison of the two on the same
+domain code.
+
+## The engine
+
+The engine is plain .NET with no UI dependency. A few decisions in it are worth describing.
+
+**One HTTP stack everywhere.** By default `HttpClient` on Android sits on top of Java's
+`HttpURLConnection`, and on iOS on top of `NSUrlSession`. For a tool that measures latency, three
+different stacks mean three different tools. The engine creates a `SocketsHttpHandler` explicitly:
+
+```csharp
+_httpClient = new HttpClient(new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+    ConnectTimeout = TimeSpan.FromSeconds(10),
+    UseCookies = false,
+})
+{
+    Timeout = TimeSpan.FromSeconds(30),
+};
+```
+
+On the Android emulator, against the same target with 10 users, this change alone took the run from
+6 to 11 requests per second. `UseCookies = false` matters too: a shared cookie container would merge
+the virtual users' sessions and make them queue on its lock.
+
+**One task per virtual user.** Each user is a loop that sends a request, reads the response headers,
+drains the body into a pooled buffer and records a result. A result is a `readonly struct` passed by
+`in`, so recording it allocates nothing.
+
+**Percentiles from a histogram.** Latency goes into an
+[HdrHistogram](https://github.com/HdrHistogram/HdrHistogram.NET), which gives p50, p95 and p99
+without keeping every sample. There are two histograms: one for the whole run and one that is reset
+every 250 ms for the live p95 line.
+
+**Failed connections have no latency.** The first version recorded every request, and failed
+connections dragged the percentiles to 0 ms, because a refused connection fails in microseconds. A
+request the server never answered has no response time, so it is now counted as an error and kept
+out of the histogram:
+
+```csharp
+if (!result.HasResponse)
+{
+    Interlocked.Increment(ref _errorKinds[(int)result.ErrorKind]);
+    return;
+}
+```
+
+**A clock that overflowed after nine seconds.** Timestamps come from `Stopwatch.GetTimestamp()`. The
+obvious conversion to nanoseconds is `ticks * 1_000_000_000 / Stopwatch.Frequency`. On Linux and
+Android the frequency is already one tick per nanosecond, so the multiplication overflows a `long`
+once the timestamp passes about 9.2 seconds of uptime. That is always. The fix splits seconds from
+the remainder:
+
+```csharp
+public static long ToNanoseconds(long timestamp)
+{
+    var frequency = Stopwatch.Frequency;
+    var seconds = timestamp / frequency;
+    var remainderTicks = timestamp % frequency;
+    return seconds * 1_000_000_000L + remainderTicks * 1_000_000_000L / frequency;
+}
+```
+
+## The mobile UI
+
+The phone UI uses three Plumix packages on top of the framework: `Plumix.Material` for the widgets,
+`Plumix.Bloc` for state and `Plumix.Slang` for translations. Its seven screens are a scenario list,
+a quick test, a scenario editor, the live monitor, a result, settings and an about page.
+
+The cubit that drives a run is the mobile counterpart of the desktop view model. It owns the same
+engine:
+
+```csharp
+public sealed class TestRunCubit : Cubit<TestRunState>
+{
+    private readonly LoadEngine _engine = new();
+    private readonly IReportStore _reports;
+
+    public LoadScenario Scenario { get; }
+
+    public TestRunCubit(LoadScenario scenario, IReportStore reports)
+        : base(TestRunState.Initial)
+    {
+        Scenario = scenario;
+        _reports = reports;
+        _engine.StatsUpdated += stats => EventLoop.ScheduleMicrotask(() => ApplyStats(stats));
+        _engine.RunCompleted += report => EventLoop.ScheduleMicrotask(() => CompleteRun(report));
+    }
+
+    private void ApplyStats(TestRunStats stats)
+    {
+        if (IsClosed || State.Phase is RunCompleted)
+            return;
+
+        // ...append the new RPS point to a copy of the list
+        Emit(State with { Stats = stats, RpsPoints = points });
+    }
+
+    // StartAsync, Stop, CompleteRun and Close are trimmed
+}
+```
+
+The engine raises its events on worker threads. The widget tree belongs to one thread, as it does in
+Flutter, so each callback hops over with `EventLoop.ScheduleMicrotask` before it emits.
+
+The monitor screen consumes that state the way a Flutter screen would:
+
+```csharp
+new PopScope<object>(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) =>
+    {
+        if (!didPop)
+            _ = ConfirmAbortAsync(context);
+    },
+    child: new Scaffold(
+        body: new SafeArea(
+            new Padding(
+                EdgeInsets.FromLTRB(20, 12, 20, 0),
+                new BlocConsumer<TestRunCubit, TestRunState>(
+                    listener: OnStateChanged,
+                    listenWhen: static (previous, next) =>
+                        previous.Phase is RunInProgress && next.Phase is RunCompleted,
+                    builder: BuildBody)))));
+```
+
+`PopScope` catches the system back gesture so a run is never dropped silently, the listener
+replaces the monitor with the result screen when the run completes, and the builder redraws the
+numbers.
+
+Two product decisions came from the stores, not from engineering. Runs from a phone are limited to
+50 users and 5 minutes, because nothing that looks like a denial-of-service tool passes review. And
+a run stops when the app goes to the background: iOS freezes the process a few seconds later and
+Android throttles the network, so the numbers after that would be noise.
+
+## What the app found in the framework
+
+This was the point of the exercise. Each of these was found by running NetBench on a phone and fixed
+in Plumix:
+
+- On iOS, Backspace did nothing in a text field, and the hardware Delete key typed a control
+  character.
+- The bottom inset stayed after the iOS keyboard hid, so the layout kept a keyboard-sized gap.
+- Every text field asked iOS for paste permission the moment it appeared.
+- A variable font's overlapping contours punched holes in Roboto's glyphs.
+- On Android, starting the monitor with the keyboard still open froze the screen while frames kept
+  being built. The cause was a clock mismatch in the dispatcher that made a timer spin about 33,000
+  times a second. It was later fixed in Avalonia itself.
+- Home screen text turned into blocks after navigating back, which traced to LCD subpixel text in a
+  16-bit glyph atlas. Paragraphs now use grayscale anti-aliasing, as Flutter's do.
+- On Android 10 to 14 the system bars were opaque and the screen had a dark frame.
+- TalkBack read a text field without its label, and an idle iOS caret redrew the screen at 60 Hz.
+
+Accessibility got its own pass: button roles on custom ink wells, headings, one semantics node per
+metric card so TalkBack reads "P95 latency, 5 ms" as one item, and layouts that survive a font scale
+of 2.0.
+
+## Moving to the native hosts
+
+NetBench 1.0 ran its phone UI on Avalonia's Android and iOS backends. In November Plumix got
+[its own hosts](/blog/plumix-3-47-preview), which render through Impeller, and NetBench was the
+first app to move. In the Android head the activity now derives from `PlumixActivity` (attributes
+and platform services trimmed):
+
+```csharp
+public class MainActivity : PlumixActivity
+{
+    protected override Widget CreateApp() => new MobileShell();
+}
+```
+
+The shared UI did not change, and the five end-to-end flows passed without edits on both platforms.
+The bridges the head used to carry for system back, lifecycle and restoration went away, because the
+host does that itself.
+
+Version 1.1.1 then turned on Native AOT for both phone heads with one `PublishAot` property each:
+
+| | Before | Native AOT |
+|---|---|---|
+| Android APK, arm64 | 29.2 MB | 16.2 MB |
+| iOS IPA | 35.4 MB | 20.7 MB |
+
+Cold start on the emulator got 23% shorter. The app needed no trimmer configuration, because JSON
+serialization and dependency injection were source-generated already.
+
+## Shipping
+
+- **End-to-end tests** are five [Maestro](https://maestro.dev) flows shared by Android and iOS: the
+  home screen of a clean install, a quick test from consent to history, the scenario editor,
+  aborting a run with system back (Android only), and a language switch that survives a restart.
+  Maestro finds elements through the accessibility tree, so the flows also check that tree.
+- **Store screenshots are generated.** A small program renders the real mobile UI headless in two
+  languages and two themes, against a local demo target, in the sizes the stores ask for.
+- **One tag releases everything.** A GitHub Actions workflow builds the iOS and Android apps,
+  uploads them with fastlane to TestFlight and Play, and builds six desktop targets into a GitHub
+  release.
+- **Desktop** builds are Native AOT for Windows, macOS and Linux on x64 and arm64, and they update
+  themselves from GitHub Releases through Velopack. The Mac App Store build is a separate sandboxed
+  universal app without the updater, because App Review does not accept self-updating.
+
+## What is not there
+
+NetBench has no accounts and no server of its own. Scenarios and reports stay on the device, and
+you share a report as text, HTML, CSV or JSON. The original plan had cloud sync between desktop and
+phone, scenario variables and a latency heatmap. None of those exist yet.
+
+## Takeaways
+
+- Share the domain, not the view models. The two UIs stayed idiomatic, and the shared part stayed
+  small and easy to test.
+- Build a real app on your framework early. A gallery would not have found the keyboard and
+  screen-reader bugs above.
+- Decide what your percentiles mean before you draw them.
+
+NetBench is free: [get it here](/netbench). To start an app of your own on the same stack, see
+[Building an Android and iOS app in C# without MAUI](/blog/android-ios-app-in-csharp-without-maui).

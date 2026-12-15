@@ -1,0 +1,317 @@
+A UI framework without its packages is half a framework. Flutter apps are written with `provider` or
+`flutter_bloc` as much as with Flutter itself, so a port of the framework needs ports of those too.
+They live in [Plumix.Packages](https://github.com/Plumix-Net/Plumix.Packages), a repository next to
+[Plumix](/). This post goes through what is there, how the Dart APIs map to C#, and what is
+missing.
+
+## The packages
+
+Each package carries the version of the pub package it ports, with `-preview.N` until the port
+matches it in full.
+
+| NuGet package | Ports | What it is |
+|---|---|---|
+| `Plumix.Provider` | `provider` 6.1.5 | `ChangeNotifierProvider`, `Consumer`, `context.Watch` |
+| `Plumix.Bloc.Core` | `bloc` 9.2.1 | `Cubit`, `Bloc`, observers. No UI dependency |
+| `Plumix.Bloc` | `flutter_bloc` 9.1.1 | `BlocProvider`, `BlocBuilder`, `BlocListener` and the rest |
+| `Plumix.Slang` | `slang_flutter` 4.19.0 | Translations that rebuild the tree on a locale switch |
+| `Plumix.GoogleSignIn` | `google_sign_in` 7.2.0 | Google ID token on Android and iOS |
+| `Plumix.SignInWithApple` | `sign_in_with_apple` 8.2.0 | The native Apple sign-in sheet on iOS |
+| `Plumix.InAppPurchase` | `in_app_purchase` 3.3.1 | One API over StoreKit and Play Billing |
+
+All of them need the .NET 11 SDK.
+
+## Provider
+
+`Plumix.Provider` is for the simple case: a model that notifies, and widgets that listen.
+`ChangeNotifier` comes from the framework, as it does in Flutter.
+
+```csharp
+using Plumix.Foundation;
+
+public class CounterModel : ChangeNotifier
+{
+    public int Count { get; private set; }
+
+    public void Increment()
+    {
+        Count++;
+        NotifyListeners();
+    }
+}
+```
+
+Put it above the widgets that need it:
+
+```csharp
+new ChangeNotifierProvider<CounterModel>(
+    notifier: new CounterModel(),
+    child: new MyApp())
+```
+
+And read it the way you would in Dart:
+
+```csharp
+// In Build: subscribes, the widget rebuilds on change
+var counter = context.Watch<CounterModel>();
+
+// In a callback: reads once, no subscription
+context.Read<CounterModel>().Increment();
+```
+
+`Consumer<T>` and `MultiProvider` are there too. In C#, `MultiProvider` takes factories, because a
+widget cannot be created without its child:
+
+```csharp
+new MultiProvider(
+    child: new MyApp(),
+    providers:
+    [
+        child => new ChangeNotifierProvider<CounterModel>(new CounterModel(), child),
+        child => new Provider<AppConfig>(AppConfig.Default, child),
+    ])
+```
+
+Three differences from Dart to know about:
+
+- `ChangeNotifierProvider` takes an instance and does not dispose it. There is no `create:` overload
+  yet, so the notifier's owner is whoever created it.
+- `Watch` and `Read` are constrained to `ChangeNotifier`. A plain value from `Provider<T>` is read
+  with `context.WatchValue<T>()` and `context.ReadValue<T>()`.
+- `Selector`, `context.select`, `ProxyProvider`, `FutureProvider` and `StreamProvider` are not
+  ported.
+
+## Bloc
+
+For larger apps there is Bloc. [NetBench](/netbench), the app we ship on these packages, keeps all
+of its mobile state in cubits. A cubit translates almost one to one:
+
+```csharp
+using Plumix.Bloc;
+
+public sealed class CounterCubit : Cubit<int>
+{
+    public CounterCubit() : base(0)
+    {
+    }
+
+    public void Increment() => Emit(State + 1);
+}
+```
+
+```csharp
+new BlocProvider<CounterCubit>(
+    create: _ => new CounterCubit(),
+    child: new BlocBuilder<CounterCubit, int>(
+        builder: (context, count) => new Text($"Count: {count}")))
+```
+
+`BlocProvider` with `create:` owns the cubit and closes it when the provider leaves the tree. The
+other constructor, `bloc:`, takes an existing instance and leaves its lifetime alone. `Emit` skips a
+state that equals the current one, so records make good states: they compare by value.
+
+The widget set matches `flutter_bloc`: `BlocBuilder` with `buildWhen`, `BlocListener` with
+`listenWhen`, `BlocConsumer`, `BlocSelector`, `RepositoryProvider`, `MultiBlocProvider` and
+`MultiRepositoryProvider`. Here is the listener side from NetBench's monitor screen, which replaces
+itself with the result screen when a run completes:
+
+```csharp
+new BlocConsumer<TestRunCubit, TestRunState>(
+    listener: OnStateChanged,
+    listenWhen: static (previous, next) =>
+        previous.Phase is RunInProgress && next.Phase is RunCompleted,
+    builder: BuildBody)
+```
+
+### Events and handlers
+
+A `Bloc` with events is where C# and Dart part ways a little. In Dart a handler is
+`(event, emit) async { ... }`. In C# it is a method that returns `ValueTask` and receives a
+`CancellationToken`:
+
+```csharp
+public abstract record CounterEvent;
+public sealed record Incremented(int By) : CounterEvent;
+
+public sealed class CounterBloc : Bloc<CounterEvent, int>
+{
+    public CounterBloc() : base(0)
+    {
+        On<Incremented>(OnIncremented);
+    }
+
+    private ValueTask OnIncremented(
+        Incremented @event, IEmitter<int> emitter, CancellationToken cancellationToken)
+    {
+        emitter.Emit(State + @event.By);
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+```csharp
+context.Read<CounterBloc>().Add(new Incremented(1));
+```
+
+The token is the reason for the different shape. In Dart, event concurrency is a stream
+transformer from `bloc_concurrency`. Here it is a value, and cancellation is the thing .NET already
+has:
+
+```csharp
+On<QueryChanged>(OnQueryChangedAsync, EventTransformers.Restartable<QueryChanged>());
+
+private async ValueTask OnQueryChangedAsync(
+    QueryChanged @event, IEmitter<SearchState> emitter, CancellationToken cancellationToken)
+{
+    await Task.Delay(300, cancellationToken);
+    var results = await _api.SearchAsync(@event.Text, cancellationToken);
+    emitter.Emit(new SearchState(results));
+}
+```
+
+With `Restartable`, a new event cancels the handler that is still running: its token fires, the
+`Task.Delay` or the HTTP call throws `OperationCanceledException`, and the bloc swallows it. The
+other modes are `Sequential` (the default), `Concurrent` and `Droppable`.
+
+### The core has no UI in it
+
+In Dart, `bloc` is a pure Dart package and `flutter_bloc` adds the widgets. The C# ports keep that
+line. `Plumix.Bloc.Core` references nothing but the base class library, not even Plumix, so the same
+cubits run in a console tool, a test or a server:
+
+```csharp
+using var cubit = new CounterCubit();
+using var subscription = cubit.Stream.Subscribe(count => Console.WriteLine(count));
+cubit.Increment();
+```
+
+`Plumix.Bloc` depends on the core and both use the `Plumix.Bloc` namespace, so an app references one
+package and writes one `using`.
+
+### Dart to C#
+
+| Dart | C# |
+|---|---|
+| `emit(state)` | `Emit(state)` in a cubit, `emitter.Emit(state)` in a handler |
+| `on<E>((event, emit) async { })` | `On<E>(handler)`, a `ValueTask` method with a `CancellationToken` |
+| `transformer: restartable()` | `EventTransformers.Restartable<E>()` |
+| `bloc.stream.listen(...)` | `bloc.Stream.Subscribe(...)`; the stream is an `IObservable<TState>` |
+| `await bloc.close()` | `bloc.Close()`; blocs are `IDisposable` |
+| `Bloc.observer = ...` | `Bloc.Observer = ...` |
+| `context.read<T>()`, `context.watch<T>()` | `context.Read<T>()`, `context.Watch<T>()` |
+
+Streams map to `IObservable<T>` with no Rx dependency. As in Dart, a new subscriber does not get the
+current state replayed; read `State` for that.
+
+Not ported yet: `MultiBlocListener`. And one behaviour differs: the `context.Select` extension
+subscribes to the whole bloc, so the widget rebuilds on every state change. Use `BlocSelector` when
+you need to rebuild only for a slice.
+
+## Slang
+
+`slang` is the type-safe translations package many Flutter apps use. For .NET there is
+[Slang.Net](https://www.nuget.org/packages/Slang.Net), a source generator that turns JSON files into
+a typed class:
+
+```json
+{
+  "app": {
+    "title": "NetBench",
+    "tagline": "Load testing"
+  }
+}
+```
+
+Slang.Net alone gives you a static class. Reading it inside `Build` returns the strings of the
+culture that was active at that moment, and nothing repaints when the user switches language.
+`Plumix.Slang` is the widget layer that fixes that, the counterpart of `slang_flutter`. You connect
+the generated class once:
+
+```csharp
+[Translations(InputFileName = "strings")]
+public partial class Strings : ITranslations<Strings>
+{
+    static Strings ITranslations<Strings>.CurrentTranslations => Instance.Root;
+    static INotifyPropertyChanged ITranslations<Strings>.ChangeSource => Instance;
+}
+```
+
+Wrap the app in `new TranslationProvider<Strings>(child: ...)`, and read strings through the context:
+
+```csharp
+public override Widget Build(BuildContext context)
+{
+    var t = Translations<Strings>.Of(context);   // or context.Translations<Strings>()
+
+    return new Text(t.App.Title);
+}
+```
+
+`LocaleSettings<Strings>.SetLocale(new CultureInfo("ru-RU"))` then rebuilds every widget that read a
+string. The bridge uses static abstract interface members instead of reflection, so it survives
+trimming and Native AOT. Reference `Slang.Net` yourself next to `Plumix.Slang`.
+
+## Platform plugins
+
+The three newest packages are plugins: they call platform APIs, so they have nothing to do with
+widgets and do not depend on Plumix at all.
+
+Flutter plugins talk to native code over platform channels. In .NET the platform APIs are already
+callable from C#, so a plugin here is a multi-targeted library. The `net11.0` build carries the API
+with an implementation that reports "unsupported", and the `net11.0-android` and `net11.0-ios`
+builds carry the real one. Your shared project compiles against the API, and the head project picks
+up the right implementation.
+
+**Google sign-in** returns an ID token for your backend:
+
+```csharp
+await GoogleSignIn.Instance.InitializeAsync(
+    clientId: OperatingSystem.IsIOS() ? "<ios-client-id>.apps.googleusercontent.com" : null,
+    serverClientId: OperatingSystem.IsAndroid() ? "<web-client-id>.apps.googleusercontent.com" : null);
+
+try
+{
+    var account = await GoogleSignIn.Instance.AuthenticateAsync();
+    await backend.SignInWithGoogleAsync(account.Authentication.IdToken!);
+}
+catch (GoogleSignInException e) when (e.Code == GoogleSignInExceptionCode.Canceled)
+{
+    // the user closed the sheet
+}
+```
+
+On Android it goes through Credential Manager. On iOS it does not embed Google's SDK: it runs the
+OAuth flow with PKCE in `ASWebAuthenticationSession` and keeps the refresh token in the Keychain.
+
+**Sign in with Apple** shows the system sheet and returns the identity token and authorization
+code. It is iOS only; the web flow that the Dart package uses on Android is not ported.
+
+**In-app purchases** put StoreKit and Play Billing behind the `in_app_purchase` API: a purchase
+stream you subscribe to at startup, product queries, and `BuyNonConsumableAsync`. On iOS it uses
+StoreKit 1, because StoreKit 2 is a Swift-only API that .NET cannot bind.
+
+All three are previews, and the changelog shows why that label is honest. The first in-app purchase
+release hung on every product query on Android: the binding's callback constructed a Java class
+that lost its no-argument constructor in a newer Billing library, the callback threw, and the task
+never completed. `3.3.1-preview.2` queries through its own listener and fails the task if the
+callback throws.
+
+## What is missing
+
+- Most of pub.dev. Seven packages are a start.
+- The gaps named above: `Selector` and the proxy providers, `MultiBlocListener`, Google's
+  authorization client, Apple sign-in outside iOS.
+- Tests of the widget packages are thinner than the framework's. The framework ports Flutter's own
+  test files; these packages have regression tests for the core behaviour so far.
+
+## Try it
+
+```bash
+dotnet add package Plumix.Bloc --prerelease
+dotnet add package Plumix.Provider --prerelease
+```
+
+If you do not have an app yet,
+[Building an Android and iOS app in C# without MAUI](/blog/android-ios-app-in-csharp-without-maui)
+starts one from the template. If you port a package of your own, the rules are the framework's:
+keep Dart's names and shapes, and write down every place where C# made you differ.

@@ -1,0 +1,194 @@
+The last release post here was about [0.4 beta](/blog/plumix-0-4-beta), in October. Since then Plumix
+has shipped twelve previews, and the package version went from `0.4` through `1.0.0-preview.9` to
+`3.47.0-preview.3`. This post explains the number first and then what is behind it: Android and iOS
+hosts that render through Impeller without Avalonia, a core assembly with no renderer in it, Native
+AOT on phones, and a project template.
+
+The full list, with every breaking change by name, is in the [changelog](/changelog).
+
+## Why the version is 3.47.0
+
+A Plumix package now carries the version of the upstream it ports. `Plumix 3.47.0-preview.3` means
+"a port of Flutter 3.47.0 that has not reached full parity yet".
+
+| Version | Meaning |
+|---|---|
+| `3.47.0-preview.N` | Catching up with Flutter 3.47.0 |
+| `3.47.0` | Parity with Flutter 3.47.0 |
+| `3.47.0.N` | Plumix's own fixes after parity |
+
+`Plumix.Material` follows the `material_ui` package (`1.11.1-preview.2` today) and `Plumix.Cupertino`
+follows `cupertino_ui` (`1.1.7-preview.2`). The hosts and the template have no upstream of their own,
+so they follow the Flutter line.
+
+The cost is that the major version can no longer signal Plumix's own breaking changes. While a line
+is in preview they are allowed, and each one is marked `Breaking:` in the changelog. The rules are in
+[VERSIONING.md](https://github.com/Plumix-Net/Plumix/blob/main/docs/VERSIONING.md). There is no
+`1.0.0` line any more: the releases ahead are `Plumix 3.47.0`, `Plumix.Material 1.11.1` and
+`Plumix.Cupertino 1.1.7`.
+
+## The core no longer knows a renderer
+
+In 0.4 Avalonia was everywhere: `Point`, `Rect`, `IBrush` and `FontWeight` from Avalonia were part of
+Plumix's public API, and the core assembly called SkiaSharp and HarfBuzzSharp directly. That was
+removed in two steps.
+
+**The public API** (`1.0.0-preview.5`). `Offset`, `Size` and `Rect` are framework structs with Dart's
+members and Dart's rules. `Rect.Contains` excludes the right and bottom edges, as in Dart. Fonts are
+family strings loaded through `FontLoader`, images are `RasterImage`, and gradients produce a
+`Shader`. The public surface of `Plumix`, `Plumix.Material` and `Plumix.Cupertino` names no Avalonia
+type, and a test fails the build if one comes back.
+
+**The assembly** (`1.0.0-preview.6`). `Plumix` no longer references Avalonia, SkiaSharp or
+HarfBuzzSharp. A recorded `Picture` is a list of the framework's own drawing operations instead of
+closures over a drawing context, so any backend can replay it. `Path` hit testing, measuring and
+boolean operations are a managed port of Skia's geometry and PathOps, because the framework needs
+them for notched shapes and outlined borders and not every renderer offers them.
+
+If your app runs on desktop, the visible change is one package reference: the Avalonia host moved to
+`Plumix.Avalonia`. The [migration notes](https://github.com/Plumix-Net/Plumix/blob/main/docs/MIGRATION.md)
+cover the renames.
+
+## Native hosts for Android and iOS
+
+With a core that needs only a surface, input and platform services, a host without Avalonia became
+possible. There are two now:
+
+| Platform | Package | Renders through |
+|---|---|---|
+| Android 7.0+ | `Plumix.Android` | Impeller on OpenGL ES |
+| iOS 15+ | `Plumix.iOS` | Impeller on Metal |
+| Windows, macOS, Linux, browser | `Plumix.Avalonia` | Avalonia and Skia |
+
+[Impeller](https://docs.flutter.dev/perf/impeller) is Flutter's own renderer, used here through its C
+API. Text is shaped with HarfBuzz, line breaking is the framework's, and Impeller draws the glyph
+runs.
+
+Before the Android host became official it was a prototype with written success criteria. These are
+the measurements that decided it: the sample gallery on a Pixel 4a 5G, Release build, same app on
+both hosts.
+
+| | Avalonia host | Impeller host |
+|---|---|---|
+| APK size | 36.2 MB | 25.7 MB |
+| First frame, warm start (median of 10) | 1,086 ms | 638 ms |
+| Dropped frames per scroll run | 13–23 | 1–3 |
+| Frame presentation interval, p90 | 33.6–50.0 ms | 16.9 ms |
+
+The warm start is fast because the GPU driver caches compiled shaders on disk. The first launch
+after an install still pays for the compile: 1,120–1,260 ms in the same test.
+
+Rendering is the smaller part of a mobile host. The larger part is the platform: the keyboard and
+IME, autofill, pointer conversion, accessibility, predictive back and state restoration. Flutter
+solves these in its engine's Android and iOS embeddings, and the Plumix hosts are ports of those
+classes. TalkBack and VoiceOver get their trees from ports of the engine's accessibility bridges.
+
+For an app, a host is a base class:
+
+```csharp
+public sealed class MainActivity : PlumixActivity
+{
+    protected override Widget CreateApp() => new MyApp();
+}
+```
+
+The Avalonia-based Android host, `Plumix.Avalonia.Android`, was removed in `3.47.0-preview.1`. Its
+last version is `1.0.0-preview.9`.
+
+## dotnet new plumix-app
+
+`Plumix.Templates` creates a solution with shared widgets and three heads: desktop on Avalonia,
+Android and iOS on the native hosts.
+
+```bash
+dotnet new install Plumix.Templates
+dotnet new plumix-app -n HelloPlumix
+```
+
+`--desktop false`, `--android false` and `--ios false` drop a head, and `--application-id` sets the
+Android application id and the iOS bundle id.
+[Building an Android and iOS app in C# without MAUI](/blog/android-ios-app-in-csharp-without-maui)
+walks through what the template generates.
+
+## Native AOT on phones
+
+The framework, the widget libraries and the hosts are marked `IsAotCompatible` since
+`3.47.0-preview.2`, so the trim and AOT analyzers run on each build. The framework's JSON for service extensions and the inspector no longer goes
+through reflection.
+
+[NetBench](/netbench), the load-testing app built on Plumix, publishes both mobile heads with
+`PublishAot`. Against the same app on .NET 11's default mobile runtime:
+
+| | Default runtime | Native AOT |
+|---|---|---|
+| Android APK, arm64 | 29.2 MB | 16.2 MB |
+| iOS IPA | 35.4 MB | 20.7 MB |
+
+Cold start on the emulator got 23% shorter. We have not taken device numbers for this yet.
+
+One App Store detail is handled for you. With Native AOT the .NET 11 iOS SDK links every framework
+it has bindings for, about 110 of them. App Store Connect then sees CoreBluetooth or CoreLocation
+among the app's load commands and asks for usage descriptions for APIs the app never calls
+(ITMS-90683). `Plumix.iOS` ships a build target that leaves the private-data frameworks out of the
+link. If your code does use one, keep it:
+
+```xml
+<ItemGroup>
+  <PlumixKeepFramework Include="CoreLocation" />
+</ItemGroup>
+```
+
+## Material and Cupertino
+
+The pins moved to `material_ui` 1.11.1 and `cupertino_ui` 1.1.7. The ports were validated against
+the 1.0.0 packages, so the difference is an open re-port table in the repository, and that table is
+what `-preview` stands for on those two packages. `3.47.0-preview.2` already absorbed the first
+batch: the carousel's scroll extent, snack bar layout, switch and bottom sheet details in Material,
+and the tinted button, slider and magnifier in Cupertino.
+
+## The packages around it
+
+[Plumix.Packages](https://github.com/Plumix-Net/Plumix.Packages) took the same version rule. Each
+port carries the version of its pub package: `Plumix.Provider 6.1.5`, `Plumix.Bloc 9.1.1`,
+`Plumix.Slang 4.19.0`, all in preview. The Bloc core moved to its own package, `Plumix.Bloc.Core`,
+which has no dependency on Plumix. And there are three new platform plugins: `Plumix.GoogleSignIn`,
+`Plumix.SignInWithApple` and `Plumix.InAppPurchase`.
+[Bloc and Provider for .NET](/blog/bloc-provider-for-dotnet) covers them.
+
+## Breaking changes
+
+The previews broke a lot, mostly to get closer to Flutter or to get the host out of the API.
+
+- **.NET 11.** All packages target `net11.0`; you need the .NET 11 SDK.
+- **Hosts.** `PlumixApplication` and `PlumixHost` live in `Plumix.Avalonia`. Android apps derive from
+  `PlumixActivity` in `Plumix.Android`.
+- **Geometry.** `Offset`, `Size`, `Rect` and `EdgeInsets` are Dart-shaped framework types. `==` on
+  them follows Dart (NaN is not equal to itself), while `Equals` and `GetHashCode` stay reflexive
+  for collections.
+- **Text and images.** `FontWeight.W500` instead of `Medium`, font families as strings,
+  `RasterImage` instead of Avalonia's bitmap types, `Shader` instead of `IBrush`.
+- **Widgets.** `EditableText`, `ReorderableList` and several Material and Cupertino controls lost
+  parameters that do not exist in Flutter.
+
+## What is not done
+
+- Everything is in preview, and the API can still change towards Flutter.
+- Android renders through OpenGL ES. Vulkan is not wired up.
+- The native hosts have no external textures yet, so there is no video, camera or platform view on
+  Android and iOS.
+- The measurements above are Android only. The iOS host is checked in the simulator and by
+  end-to-end tests; device numbers are still to be taken.
+- Desktop and browser stay on Avalonia.
+
+## Try it
+
+```bash
+dotnet new install Plumix.Templates
+dotnet new plumix-app -n HelloPlumix
+cd HelloPlumix
+dotnet run --project HelloPlumix.Desktop
+```
+
+The [getting-started guide](/docs) continues from there. If you want to see the previews carrying a
+real app, [How we built NetBench](/blog/how-we-built-netbench) is the story of one that is on the App
+Store and Google Play.

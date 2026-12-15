@@ -23,6 +23,42 @@ export interface BlogPost {
 /** Newest first — the blog index renders in this order. */
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "plumix-3-47-preview",
+    title: "Plumix 3.47.0 preview: native Android and iOS hosts on Impeller",
+    description:
+      "What changed since 0.4: Android and iOS hosts that render through Impeller, a core with no Avalonia or Skia, Native AOT, and versions that follow Flutter.",
+    date: "2026-12-15",
+    tags: ["release"],
+    minutes: 8,
+  },
+  {
+    slug: "android-ios-app-in-csharp-without-maui",
+    title: "Building an Android and iOS app in C# without MAUI",
+    description:
+      "A Flutter-style widget tree in C#, one activity on Android and one view controller on iOS: dotnet new plumix-app from install to Native AOT.",
+    date: "2026-12-15",
+    tags: ["tutorial", "android", "ios"],
+    minutes: 9,
+  },
+  {
+    slug: "how-we-built-netbench",
+    title: "How we built NetBench: Avalonia on desktop, Plumix on mobile",
+    description:
+      "One C# load-testing engine under two UI stacks, on the App Store and Google Play: the project layout, the engine, and the framework bugs the app found.",
+    date: "2026-12-15",
+    tags: ["netbench", "case-study"],
+    minutes: 10,
+  },
+  {
+    slug: "bloc-provider-for-dotnet",
+    title: "Bloc and Provider for .NET: Flutter state management, ported to C#",
+    description:
+      "Ports of provider, bloc, flutter_bloc and slang for Plumix, plus sign-in and in-app purchase plugins: how the Dart APIs map to C# and what is missing.",
+    date: "2026-12-15",
+    tags: ["state-management", "packages"],
+    minutes: 10,
+  },
+  {
     slug: "plumix-0-4-beta",
     title: "Plumix 0.4 beta: the Cupertino port, Android and iOS hosts",
     description:

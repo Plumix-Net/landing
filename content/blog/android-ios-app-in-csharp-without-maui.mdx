@@ -1,0 +1,295 @@
+If you write C# and need a phone app, the usual answer is .NET MAUI: XAML or C# markup on top of the
+platform's native controls. This post shows a different route. The UI is a Flutter-style widget tree
+written in C#, the framework draws every pixel itself, and the Android and iOS projects are a few
+lines each. There is no XAML, no handler layer and no MAUI workload.
+
+The framework is [Plumix](/), a port of Flutter's widget, element and render layers to .NET. On
+phones it runs on its own hosts, which render through Impeller, the renderer Flutter uses.
+
+## What you need
+
+- The .NET 11 SDK.
+- For Android: the `android` workload (`dotnet workload install android`), JDK 17 or newer, and a
+  device or emulator with Android 7.0 or later.
+- For iOS: a Mac with Xcode and the `ios` workload (`dotnet workload install ios`). The workload
+  wants a specific Xcode version, 27.2 at the time of writing. Apps run on iOS 15 and later.
+
+## Create the app
+
+```bash
+dotnet new install Plumix.Templates
+dotnet new plumix-app -n HelloPlumix
+```
+
+The template creates four projects:
+
+```
+HelloPlumix/
+  HelloPlumix/            shared widgets: MyApp.cs
+  HelloPlumix.Android/    MainActivity.cs, AndroidManifest.xml
+  HelloPlumix.iOS/        AppDelegate.cs, Info.plist
+  HelloPlumix.Desktop/    Program.cs (Windows, macOS, Linux)
+  Directory.Packages.props
+  HelloPlumix.slnx
+```
+
+If you only want the phone projects, pass `--desktop false`. `--application-id com.example.hello`
+sets the Android application id and the iOS bundle id. I would keep the desktop head, for a reason
+that comes up below.
+
+## The shared project is the app
+
+`HelloPlumix/MyApp.cs` is the whole UI. It targets plain `net11.0` and references two packages,
+`Plumix` and `Plumix.Material`. If you know Flutter's counter app, you know this file:
+
+```csharp
+using Plumix.Material;
+using Plumix.Rendering;
+using Plumix.Widgets;
+
+public sealed class MyApp : StatelessWidget
+{
+    public override Widget Build(BuildContext context)
+    {
+        return new MaterialApp(
+            title: "Plumix Demo",
+            theme: new ThemeData(
+                colorScheme: ColorScheme.FromSeed(seedColor: Colors.DeepPurple)),
+            home: new MyHomePage(title: "Plumix Demo Home Page"));
+    }
+}
+
+public sealed class MyHomePage : StatefulWidget
+{
+    public MyHomePage(string title)
+    {
+        Title = title;
+    }
+
+    public string Title { get; }
+
+    public override State CreateState() => new MyHomePageState();
+}
+
+internal sealed class MyHomePageState : State<MyHomePage>
+{
+    private int _counter;
+
+    private void IncrementCounter()
+    {
+        SetState(() => _counter++);
+    }
+
+    public override Widget Build(BuildContext context)
+    {
+        ThemeData theme = Theme.Of(context);
+        return new Scaffold(
+            appBar: new AppBar(
+                backgroundColor: theme.ColorScheme.InversePrimary,
+                title: new Text(Widget.Title)),
+            body: new Center(
+                child: new Column(
+                    mainAxisAlignment: MainAxisAlignment.Center,
+                    children:
+                    [
+                        new Text("You have pushed the button this many times:"),
+                        new Text($"{_counter}", style: theme.TextTheme.HeadlineMedium),
+                    ])),
+            floatingActionButton: new FloatingActionButton(
+                onPressed: IncrementCounter,
+                tooltip: "Increment",
+                child: new Icon(Icons.Add)));
+    }
+}
+```
+
+Named arguments stand in for Dart's named parameters, a collection expression stands in for the
+list literal, and `SetState` schedules a rebuild. Nothing in this project knows which platform it
+runs on.
+
+## The Android project
+
+The Android head is one activity:
+
+```csharp
+[Activity(
+    Label = "@string/app_name",
+    MainLauncher = true,
+    Exported = true,
+    Theme = "@android:style/Theme.DeviceDefault.NoActionBar",
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout
+                           | ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden
+                           | ConfigChanges.UiMode | ConfigChanges.Density)]
+public sealed class MainActivity : PlumixActivity
+{
+    protected override Widget CreateApp() => new MyApp();
+}
+```
+
+Three details are worth knowing.
+
+**The activity handles configuration changes itself.** That long `ConfigurationChanges` list is the
+one Flutter's own template uses. When the phone rotates or the system theme changes, Android does
+not recreate the activity. The widget tree gets new metrics and lays out again.
+
+**Predictive back is on.** The manifest sets `android:enableOnBackInvokedCallback="true"`.
+`PlumixActivity` registers its back callback only while the framework has a route to pop, so the
+system's back preview animation works on the last screen.
+
+**Two implicit usings are removed.** The project file has these lines:
+
+```xml
+<Using Remove="Android.Widget" />
+<Using Remove="Android.App" />
+```
+
+Android's implicit namespaces contain `ListView`, `Switch` and `Dialog`, which clash with widget
+names. You only notice this if you write widgets inside the Android project.
+
+`PlumixActivity` comes from the `Plumix.Android` package. It creates the rendering surface and
+passes the lifecycle, touch input, the keyboard and IME, autofill, accessibility and state
+restoration to the framework. Those parts are ports of the Flutter engine's Android embedding, so
+text fields behave the way they do in a Flutter app.
+
+Run it on a connected device or emulator:
+
+```bash
+dotnet build HelloPlumix.Android -t:Run
+```
+
+Use `-t:Run` and not a plain build: a Debug build relies on fast deployment, so its APK on disk does
+not contain your assemblies.
+
+## The iOS project
+
+iOS needs a scene delegate and a view controller. Both are in `AppDelegate.cs`:
+
+```csharp
+[Register("AppDelegate")]
+public sealed class AppDelegate : UIApplicationDelegate
+{
+    public override UISceneConfiguration GetConfiguration(
+        UIApplication application, UISceneSession connectingSceneSession, UISceneConnectionOptions options) =>
+        new(null, connectingSceneSession.Role) { DelegateType = typeof(SceneDelegate) };
+}
+
+[Register("SceneDelegate")]
+public sealed class SceneDelegate : PlumixSceneDelegate
+{
+    protected override PlumixViewController CreateViewController() => new MainViewController();
+}
+
+public sealed class MainViewController : PlumixViewController
+{
+    public MainViewController()
+    {
+        RestorationIdentifier = "main";
+    }
+
+    protected override Widget CreateApp() => new MyApp();
+}
+```
+
+`PlumixViewController` plays the role of `FlutterViewController`. Setting a restoration identifier
+turns on the framework's state restoration, the one `MaterialApp.restorationScopeId` uses.
+
+```bash
+dotnet build HelloPlumix.iOS -t:Run -r iossimulator-arm64
+```
+
+## Use the desktop head while you write UI
+
+The same `MyApp` runs in a desktop window through the Avalonia host, and that is the fastest way to
+work on layout:
+
+```bash
+dotnet watch --project HelloPlumix.Desktop
+```
+
+Under `dotnet watch`, .NET Hot Reload is wired to Flutter's reassemble flow: an edit rebuilds the
+widget tree and `State` objects keep their fields. Change the seed colour or a string, save, and the
+window updates with the counter still at its value. Then build the phone heads to check touch, the
+keyboard and safe areas.
+
+## Add a second screen
+
+Navigation is Flutter's `Navigator`. Add a page to `MyApp.cs`:
+
+```csharp
+public sealed class DetailsPage : StatelessWidget
+{
+    public override Widget Build(BuildContext context)
+    {
+        return new Scaffold(
+            appBar: new AppBar(title: new Text("Details")),
+            body: new Center(child: new Text("Hello from the second route")));
+    }
+}
+```
+
+And push it from the home page, for example from a button in the `Column`:
+
+```csharp
+new ElevatedButton(
+    onPressed: () => Navigator.Of(context).Push(
+        new MaterialPageRoute(_ => new DetailsPage())),
+    child: new Text("Open details")),
+```
+
+On Android the system back button and the back gesture pop the route, and on iOS the page slides in
+with the swipe-back gesture available. You did not write either: `MaterialPageRoute` picks the
+transition for the platform, as it does in Flutter.
+
+## Release builds and Native AOT
+
+Plumix's packages are trim-safe and AOT-compatible, so the phone heads can be published with Native
+AOT. Add one property to each head's project file:
+
+```xml
+<PropertyGroup>
+  <PublishAot>true</PublishAot>
+</PropertyGroup>
+```
+
+On Android this takes effect in Release builds and on publish, while Debug stays on CoreCLR. On iOS
+it takes effect on `dotnet publish`.
+
+[NetBench](/netbench), an app built this way, went from a 29.2 MB APK to 16.2 MB and from a 35.4 MB
+IPA to 20.7 MB when it switched to Native AOT. The condition is the usual one for AOT: your own code
+and your dependencies must not rely on reflection that the trimmer cannot see. Source-generated JSON
+serialization is the first thing to switch to.
+
+## How this differs from MAUI
+
+The difference is in who draws the controls.
+
+| | .NET MAUI | Plumix |
+|---|---|---|
+| UI is written in | XAML or C# | C# (or F#) widgets |
+| Controls | The platform's native views | Drawn by the framework |
+| Look on Android and iOS | Each platform's own | Identical; Material or Cupertino by choice |
+| Custom layout and painting | Handlers, platform code | `RenderObject` in shared C# |
+| Flutter widget code ports | No | Mostly mechanically |
+
+Drawing everything yourself is a trade. You get the same pixels on every device and one place to
+write custom layout, and you give up native controls. Text input, selection handles and
+accessibility then have to be rebuilt by the framework, which is why the Plumix hosts port that work
+from Flutter's engine instead of inventing it.
+
+## What you do not get yet
+
+- **Platform views.** There is no way to embed a native view, a map or a web view inside the widget
+  tree on the native hosts, and no video or camera texture.
+- **The pub.dev ecosystem.** Ports exist for `provider`, `bloc`, `slang`, Google and Apple sign-in
+  and in-app purchases ([Bloc and Provider for .NET](/blog/bloc-provider-for-dotnet)). For anything
+  else you call the platform's .NET bindings from the head project.
+- **A stable API.** Plumix is in preview and still changes towards Flutter.
+
+## Where to go next
+
+- [The three trees in C#](/blog/widget-element-renderobject-explained) explains what happens between
+  `SetState` and the screen.
+- [Porting a Flutter widget to C#](/blog/port-flutter-widget-to-csharp) shows how directly Dart code
+  translates.
+- [How we built NetBench](/blog/how-we-built-netbench) is a full app on these hosts, shipped to both
+  stores.
