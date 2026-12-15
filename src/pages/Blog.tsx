@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Rss } from "lucide-react";
+import { ArrowRight, Rss, Send } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Seo } from "@/components/Seo";
 import { BLOG_POSTS, formatPostDate } from "@/blog/posts";
@@ -15,12 +15,19 @@ const Blog = () => (
           Releases, porting guides and deep dives into Flutter's architecture — written while porting
           it to C#.
         </p>
-        <a
-          href="/blog/rss.xml"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <Rss className="h-4 w-4" /> RSS feed
-        </a>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <a href="/blog/rss.xml" className="inline-flex items-center gap-1.5 hover:text-foreground">
+            <Rss className="h-4 w-4" /> RSS feed
+          </a>
+          <a
+            href="https://t.me/egorozh_public"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 hover:text-foreground"
+          >
+            <Send className="h-4 w-4" /> Telegram
+          </a>
+        </div>
       </div>
 
       <ol className="mt-12 max-w-3xl space-y-4">
