@@ -4,18 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="author" content="Plumix-Net" />
-    <meta name="theme-color" content="#0b0a10" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131318" media="(prefers-color-scheme: dark)" />
+
+    <!-- Before first paint: the stored choice, else the system theme (src/lib/theme.ts). -->
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
 
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-32.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/logo-180.png" />
 
-    <!-- Inter and JetBrains Mono are self-hosted via @fontsource (imported in
+    <!-- Schibsted Grotesk and JetBrains Mono are self-hosted via @fontsource (imported in
          src/main.tsx), so no third-party font origin sits on the critical path. -->
 
     <link rel="alternate" type="application/rss+xml" title="Plumix blog" href="/blog/rss.xml" />
-
-    <link rel="preconnect" href="https://img.shields.io" />
 
     <!-- Everything between these markers is replaced per route by
          scripts/prerender.mjs. The tags below are the dev-server defaults. -->

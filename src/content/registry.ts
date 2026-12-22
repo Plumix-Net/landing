@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import type { MDXComponents } from "mdx/types";
+import { preloadWidgets } from "./widgets";
 
 /**
  * Long-form content (blog posts, the changelog) compiled from Markdown/MDX.
@@ -32,6 +33,7 @@ const cache = new Map<string, ContentComponent>();
 
 /** Loads the content module behind a route, if it has one. Safe to call for any path. */
 export const preloadContent = async (path: string): Promise<void> => {
+  if (/^\/controls(\/|$)/.test(path)) return preloadWidgets();
   const load = loaders[path];
   if (!load || cache.has(path)) return;
   cache.set(path, (await load()).default);

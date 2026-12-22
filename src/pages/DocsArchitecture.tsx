@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { CodeBlock } from "@/components/site/CodeBlock";
-import { Code, DocsLayout } from "@/components/site/DocsLayout";
+import { DocsLayout, H2 } from "@/components/site/DocsLayout";
 
 const elementCode = `// A widget is a description, not an instance. Creating one is cheap —
 // the framework decides whether it needs a new element behind it.
@@ -54,65 +54,64 @@ const DocsArchitecture = () => {
     >
       <Seo path="/docs/architecture" />
 
-      <h2 id="three-trees" className="mt-14 scroll-mt-24 text-2xl font-semibold">
-        Three trees, three jobs
-      </h2>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
+      <H2 id="three-trees">Three trees, three jobs</H2>
+      <p>
         Most UI frameworks have one tree of long-lived, mutable control objects. Flutter — and
         therefore Plumix — splits that responsibility three ways, which is what makes rebuilding the
         entire UI on every state change affordable.
       </p>
-      <div className="mt-6 space-y-3">
-        {trees.map((t) => (
-          <div key={t.name} className="card-surface rounded-xl p-5">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h3 className="font-mono text-primary-glow">{t.name}</h3>
-              <span className="text-sm font-medium">{t.role}</span>
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t.detail}</p>
-          </div>
-        ))}
+      <div className="table-scroll" tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tree</th>
+              <th scope="col">Role</th>
+              <th scope="col">What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trees.map((t) => (
+              <tr key={t.name}>
+                <td className="font-bold">{t.name}</td>
+                <td>{t.role}</td>
+                <td>{t.detail}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      <h2 id="widgets" className="mt-12 scroll-mt-24 text-2xl font-semibold">
-        Widgets are cheap descriptions
-      </h2>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
+      <H2 id="widgets">Widgets are cheap descriptions</H2>
+      <p>
         Because a widget is immutable and holds no lifecycle, constructing one costs almost nothing.
         You are allowed to rebuild large subtrees on every frame; the framework diffs the result
         against the element tree and only touches what actually changed.
       </p>
-      <div className="mt-4">
-        <CodeBlock code={elementCode} language="csharp" filename="Badge.cs" />
-      </div>
+      <CodeBlock code={elementCode} language="csharp" filename="Badge.cs" />
 
-      <h2 id="reconciliation" className="mt-12 scroll-mt-24 text-2xl font-semibold">
-        Update or recreate
-      </h2>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
-        Each widget produces an element via <Code>CreateElement()</Code>. When a parent rebuilds, the
+      <H2 id="reconciliation">Update or recreate</H2>
+      <p>
+        Each widget produces an element via <code>CreateElement()</code>. When a parent rebuilds, the
         existing element compares the new widget against the old one and takes one of two paths:
       </p>
-      <ul className="mt-4 space-y-2.5 text-muted-foreground">
-        <li className="leading-relaxed">
-          <strong className="text-foreground">Update in place</strong> — the runtime type and{" "}
-          <Code>Key</Code> match. The element keeps its identity, its <Code>State</Code> and its
+      <ul>
+        <li>
+          <strong>Update in place</strong> — the runtime type and{" "}
+          <code>Key</code> match. The element keeps its identity, its <code>State</code> and its
           render object, and only the changed properties propagate downward.
         </li>
-        <li className="leading-relaxed">
-          <strong className="text-foreground">Recreate</strong> — the type or key differs. The old
+        <li>
+          <strong>Recreate</strong> — the type or key differs. The old
           element is unmounted, its state disposed, and a fresh subtree is built.
         </li>
       </ul>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
+      <p>
         This is why keys matter when reordering a list: without them, position alone decides
         matching, and state follows the slot rather than the item.
       </p>
 
-      <h2 id="render-objects" className="mt-12 scroll-mt-24 text-2xl font-semibold">
-        Where the host fits
-      </h2>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
+      <H2 id="render-objects">Where the host fits</H2>
+      <p>
         The host is infrastructure, not a UI layer: Plumix's native hosts on Android and iOS, which
         render through Impeller as Flutter's engine does, and Avalonia on desktop and in the
         browser. It supplies the window or view, the platform lifecycle, raw input events and a
@@ -120,13 +119,13 @@ const DocsArchitecture = () => {
         are made entirely by Plumix render objects — so a control ported from Flutter lays out the
         way its Flutter original does, whichever host draws it.
       </p>
-      <p className="mt-3 text-muted-foreground leading-relaxed">
+      <p>
         Continue with the{" "}
-        <Link to="/docs/layout" className="text-primary-glow hover:text-primary">
+        <Link to="/docs/layout">
           layout protocol
         </Link>{" "}
         to see how constraints and sizes flow through that render tree, or{" "}
-        <Link to="/docs/state" className="text-primary-glow hover:text-primary">
+        <Link to="/docs/state">
           stateful widgets
         </Link>{" "}
         for where mutable data lives.

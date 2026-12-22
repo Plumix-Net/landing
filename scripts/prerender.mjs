@@ -8,7 +8,7 @@
  *   1. vite build              → dist/ (client bundle + index.html template)
  *   2. vite build --ssr        → dist-ssr/ (Node-renderable copy of the app)
  *   3. this script             → dist/<route>.html for each route, plus 404, sitemap,
- *                                blog RSS feed and one Open Graph image per post
+ *                                blog RSS feed, the default Open Graph image and one per post
  *
  * Each generated file carries its own <title>, description, canonical, OG tags
  * and JSON-LD, so crawlers that don't execute JavaScript still see a real page.
@@ -108,22 +108,19 @@ const buildRss = (posts, absoluteUrl) => {
 
 const fontFile = (pkg, file) => readFileSync(join(ROOT, "node_modules", "@fontsource", pkg, "files", file));
 const OG_FONTS = [
-  { name: "Inter", data: fontFile("inter", "inter-latin-400-normal.woff"), weight: 400, style: "normal" },
-  { name: "Inter", data: fontFile("inter", "inter-latin-700-normal.woff"), weight: 700, style: "normal" },
-  {
-    name: "JetBrains Mono",
-    data: fontFile("jetbrains-mono", "jetbrains-mono-latin-500-normal.woff"),
-    weight: 500,
-    style: "normal",
-  },
+  { name: "Schibsted Grotesk", data: fontFile("schibsted-grotesk", "schibsted-grotesk-latin-400-normal.woff"), weight: 400, style: "normal" },
+  { name: "Schibsted Grotesk", data: fontFile("schibsted-grotesk", "schibsted-grotesk-latin-800-normal.woff"), weight: 800, style: "normal" },
 ];
 
 /** satori takes React-element-shaped objects; plain objects keep this script JSX-free. */
 const el = (type, style, children) => ({ type, props: { style, children } });
 
-/** 1200×630 card in the site palette: post title, tags and the site name. */
-const renderOgImage = async (post) => {
-  const logo = `data:image/png;base64,${readFileSync(join(ROOT, "public", "logo-180.png")).toString("base64")}`;
+const LOGO = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="98 78 306 356"><path d="M129 80h68l106 146-141 206H99l137-203z" fill="#781599"/><path d="M228 80h68l106 140-84 118h-65l79-113z" fill="#6739BE"/></svg>'
+).toString("base64")}`;
+
+/** 1200×630 card in the site palette: a headline, one line under it and the logo. */
+const renderOgImage = async ({ title, note }) => {
   const svg = await satori(
     el(
       "div",
@@ -134,30 +131,28 @@ const renderOgImage = async (post) => {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "72px 80px",
-        backgroundColor: "#0c0e16",
-        backgroundImage: "radial-gradient(ellipse 90% 70% at 50% 0%, rgba(110, 40, 190, 0.45), transparent 70%)",
-        color: "#e8e9f0",
-        fontFamily: "Inter",
+        backgroundColor: "#eee8fa",
+        color: "#12141e",
+        fontFamily: "Schibsted Grotesk",
       },
       [
-        el(
-          "div",
-          { display: "flex", fontFamily: "JetBrains Mono", fontSize: 26, color: "#c58bff", letterSpacing: 2 },
-          `BLOG · ${post.tags.join(" · ").toUpperCase()}`
-        ),
-        el(
-          "div",
-          { display: "flex", fontSize: post.title.length > 60 ? 60 : 68, fontWeight: 700, lineHeight: 1.12 },
-          post.title
-        ),
         el("div", { display: "flex", alignItems: "center", gap: 20 }, [
-          { type: "img", props: { src: logo, width: 64, height: 64, style: { borderRadius: 14 } } },
-          el("div", { display: "flex", fontSize: 34, fontWeight: 700 }, "Plumix"),
+          { type: "img", props: { src: LOGO, width: 52, height: 60 } },
+          el("div", { display: "flex", fontSize: 40, fontWeight: 800 }, "Plumix"),
+        ]),
+        el("div", { display: "flex", flexDirection: "column", gap: 28 }, [
           el(
             "div",
-            { display: "flex", fontSize: 26, color: "#8e91a8", marginLeft: 12 },
-            "Flutter's UI framework, written in C#"
+            {
+              display: "flex",
+              fontSize: title.length > 60 ? 64 : 76,
+              fontWeight: 800,
+              lineHeight: 1.08,
+              letterSpacing: "-0.03em",
+            },
+            title
           ),
+          el("div", { display: "flex", fontSize: 30, color: "#4e5160" }, note),
         ]),
       ]
     ),
@@ -238,9 +233,19 @@ writeFileSync(join(DIST, "blog", "rss.xml"), buildRss(BLOG_POSTS, absoluteUrl));
 console.log("   blog/rss.xml             → dist/blog/rss.xml");
 
 for (const post of BLOG_POSTS) {
-  writeFileSync(join(DIST, "blog", "og", `${post.slug}.png`), await renderOgImage(post));
+  const note = `Plumix blog, ${post.minutes} min read`;
+  writeFileSync(join(DIST, "blog", "og", `${post.slug}.png`), await renderOgImage({ title: post.title, note }));
 }
 console.log(`   blog/og/*.png            → ${BLOG_POSTS.length} Open Graph images`);
+
+writeFileSync(
+  join(DIST, "og-image.png"),
+  await renderOgImage({
+    title: "Flutter's framework, ported to C# file by file",
+    note: "Android, iOS, desktop and browser apps on .NET 11",
+  })
+);
+console.log("   og-image.png             → default Open Graph image");
 
 rmSync(SSR_DIST, { recursive: true, force: true });
 console.log("✓ prerender complete");

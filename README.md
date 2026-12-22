@@ -1,6 +1,6 @@
 # plumix.net
 
-Landing site for [Plumix](https://github.com/Plumix-Net/Plumix): Vite + React + shadcn,
+Landing site for [Plumix](https://github.com/Plumix-Net/Plumix): Vite + React + Tailwind,
 prerendered to static HTML.
 
 ```bash
@@ -9,6 +9,18 @@ npm run dev          # http://localhost:8080
 npm run build        # dist/: client bundle + one prerendered .html per route
 node scripts/serve-dist.mjs   # preview dist/ with the hosting's URL rules
 ```
+
+## After a Plumix release
+
+Bump `PLUMIX_VERSION` in `src/seo/routes.ts`, then:
+
+```bash
+npm run sync:changelog   # ../Plumix/CHANGELOG.md → content/changelog.md
+npm run sync:widgets     # widget index from the release tag → content/widgets.json
+```
+
+Upstream pins are named in `src/packages.ts` and `src/widgets/catalog.ts`; what is ready and what is
+missing is in `src/pages/Status.tsx`.
 
 ## Deploy
 

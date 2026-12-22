@@ -1,33 +1,23 @@
 import { Link, useLocation } from "react-router-dom";
-import { useEffect } from "react";
-import { SiteLayout } from "@/components/site/SiteLayout";
 import { Seo } from "@/components/Seo";
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/site/PageHeader";
+import { SiteLayout } from "@/components/site/SiteLayout";
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
-  return (
-    <SiteLayout>
-      <Seo path={location.pathname} />
-      <section className="container py-32 text-center">
-        <p className="text-sm font-mono uppercase tracking-wider text-primary-glow">404</p>
-        <h1 className="mt-3 text-4xl md:text-5xl font-bold tracking-tight">Widget not found</h1>
-        <p className="mt-4 text-muted-foreground max-w-md mx-auto">
-          That route doesn't exist in this widget tree. Try heading back home.
-        </p>
-        <div className="mt-8">
-          <Button asChild className="bg-gradient-primary text-primary-foreground border-0 shadow-primary">
-            <Link to="/">Back to home</Link>
-          </Button>
-        </div>
-      </section>
-    </SiteLayout>
-  );
-};
+const NotFound = () => (
+  <SiteLayout>
+    <Seo path={useLocation().pathname} />
+    <div className="container py-20 md:py-28">
+      <PageHeader title="Page not found">
+        <p>The address may have changed. These cover most of the site:</p>
+      </PageHeader>
+      <p className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-lg">
+        <Link className="link" to="/">Home</Link>
+        <Link className="link" to="/docs">Docs</Link>
+        <Link className="link" to="/controls">Widgets</Link>
+        <Link className="link" to="/blog">Blog</Link>
+      </p>
+    </div>
+  </SiteLayout>
+);
 
 export default NotFound;

@@ -18,11 +18,13 @@ import {
 
 export const SITE_URL = "https://plumix.net";
 export const GITHUB_URL = "https://github.com/Plumix-Net/Plumix";
-/** Latest Plumix release on NuGet. Bump together with the hero badge on the homepage. */
+export const DIVERGENCES_URL = `${GITHUB_URL}/blob/main/docs/ai/DIVERGENCES.md`;
+/** Latest Plumix release on NuGet, shown in the header. After a bump run sync:changelog and sync:widgets. */
 export const PLUMIX_VERSION = "3.47.0-preview.3";
+/** Rendered by scripts/prerender.mjs. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
-  "Plumix — Flutter's Widget, Element and RenderObject architecture in C#";
+  "Plumix: Flutter's framework, ported to C# file by file";
 
 export interface RouteSeo {
   path: string;
@@ -81,7 +83,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can I port an existing Flutter widget to C#?",
-    a: "That is the primary design goal. Widget, Element and RenderObject exist with the same responsibilities and mostly the same names, so porting a Dart widget is closer to translation than to a rewrite. Where behaviour intentionally diverges from Flutter, it is documented in the changelog.",
+    a: "That is the primary design goal. Widget, Element and RenderObject exist with the same responsibilities and mostly the same names, so porting a Dart widget is closer to translation than to a rewrite. Where behaviour intentionally diverges from Flutter, the divergence registry in the repository records it.",
   },
   {
     q: "Which platforms does Plumix support?",
@@ -142,7 +144,7 @@ const techArticle = (path: string, headline: string, description: string) => ({
 export const ROUTE_SEO: Record<string, RouteSeo> = {
   "/": route({
     path: "/",
-    updated: "2026-11-23",
+    updated: "2026-12-22",
     title: "Plumix — Flutter-like UI framework for C#",
     description:
       "Plumix brings Flutter's Widget → Element → RenderObject architecture to .NET 11. Build desktop and mobile UIs in C# with the same mental model as Flutter.",
@@ -174,7 +176,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/docs": route({
     path: "/docs",
-    updated: "2026-11-23",
+    updated: "2026-12-22",
     title: "Getting started with Plumix — Flutter architecture in C#",
     description:
       "Install Plumix, build your first widget tree in C#, and learn the Widget → Element → RenderObject architecture that Plumix ports from Flutter to .NET.",
@@ -192,7 +194,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/docs/architecture": route({
     path: "/docs/architecture",
-    updated: "2026-11-23",
+    updated: "2026-12-22",
     title: "Widget, Element, RenderObject — Plumix architecture in C#",
     description:
       "Flutter's three trees in .NET: immutable widgets, elements that own lifecycle and reconciliation, and render objects that lay out and paint — explained in C#.",
@@ -210,7 +212,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/docs/state": route({
     path: "/docs/state",
-    updated: "2026-10-24",
+    updated: "2026-12-22",
     title: "Stateful widgets and State<T> in C# — Plumix docs",
     description:
       "Hold mutable state in State<T>, call SetState to mark an element dirty, and keep state alive across hot reload — Flutter's stateful widget model in C#.",
@@ -228,7 +230,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/docs/layout": route({
     path: "/docs/layout",
-    updated: "2026-11-23",
+    updated: "2026-12-22",
     title: "Layout protocol: constraints down, sizes up — Plumix docs",
     description:
       "Flutter's single-pass layout protocol in C#: a parent passes BoxConstraints down, each child returns a Size up, and the parent positions its children.",
@@ -244,24 +246,78 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
     ],
   }),
 
+  "/docs/from-flutter": route({
+    path: "/docs/from-flutter",
+    updated: "2026-12-22",
+    title: "Moving from Flutter to C# — Plumix docs",
+    description:
+      "How Flutter widgets translate to C#: a rule-by-rule table from Dart to Plumix, the places where C# differs, and what to check before you move an app.",
+    ogType: "article",
+    sitemap: { priority: 0.8, changefreq: "monthly" },
+    jsonLd: [
+      docsTrail("Moving from Flutter", "/docs/from-flutter"),
+      techArticle(
+        "/docs/from-flutter",
+        "Moving from Flutter to C# — Plumix docs",
+        "How Flutter widgets translate to C#: a rule-by-rule table from Dart to Plumix, the places where C# differs, and what to check before you move an app."
+      ),
+    ],
+  }),
+
+  "/docs/platforms": route({
+    path: "/docs/platforms",
+    updated: "2026-12-22",
+    title: "Android, iOS, desktop and browser — Plumix docs",
+    description:
+      "What a Plumix app needs on each platform: host packages, workloads, run commands for Android, iOS, desktop and browser, and Native AOT for phones.",
+    ogType: "article",
+    sitemap: { priority: 0.8, changefreq: "monthly" },
+    jsonLd: [
+      docsTrail("Platforms", "/docs/platforms"),
+      techArticle(
+        "/docs/platforms",
+        "Android, iOS, desktop and browser — Plumix docs",
+        "What a Plumix app needs on each platform: host packages, workloads, run commands for Android, iOS, desktop and browser, and Native AOT for phones."
+      ),
+    ],
+  }),
+
+  "/docs/state-management": route({
+    path: "/docs/state-management",
+    updated: "2026-12-22",
+    title: "State management in C#: Provider and Bloc — Plumix docs",
+    description:
+      "When SetState is enough and when to use the C# ports of Flutter's provider and bloc packages, with working examples and what is not ported.",
+    ogType: "article",
+    sitemap: { priority: 0.8, changefreq: "monthly" },
+    jsonLd: [
+      docsTrail("State management", "/docs/state-management"),
+      techArticle(
+        "/docs/state-management",
+        "State management in C#: Provider and Bloc — Plumix docs",
+        "When SetState is enough and when to use the C# ports of Flutter's provider and bloc packages, with working examples and what is not ported."
+      ),
+    ],
+  }),
+
   "/controls": route({
     path: "/controls",
-    updated: "2026-10-24",
-    title: "Controls catalog — every Plumix widget for C#",
+    updated: "2026-12-22",
+    title: "Widget index — every Plumix widget for C#",
     description:
-      "Browse every widget shipped in Plumix, Plumix.Material and Plumix.Cupertino. Names match Flutter wherever possible, so porting a control feels like translation.",
+      "All 548 public widgets in Plumix, Plumix.Material and Plumix.Cupertino, each with its C# source and the Flutter file it ports.",
     sitemap: { priority: 0.9, changefreq: "weekly" },
     jsonLd: [
       breadcrumb([
         { name: "Home", path: "/" },
-        { name: "Controls", path: "/controls" },
+        { name: "Widgets", path: "/controls" },
       ]),
     ],
   }),
 
   "/controls/core": route({
     path: "/controls/core",
-    updated: "2026-10-24",
+    updated: "2026-12-22",
     title: "Core widgets — layout, gestures and text in C# | Plumix",
     description:
       "Container, Row, Column, Stack, ListView, GestureDetector and the rest of the Plumix core widgets — Flutter's foundational widgets on a C# render tree.",
@@ -269,7 +325,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
     jsonLd: [
       breadcrumb([
         { name: "Home", path: "/" },
-        { name: "Controls", path: "/controls" },
+        { name: "Widgets", path: "/controls" },
         { name: "Core", path: "/controls/core" },
       ]),
     ],
@@ -277,7 +333,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/controls/material": route({
     path: "/controls/material",
-    updated: "2026-10-24",
+    updated: "2026-12-22",
     title: "Material Design 3 controls for C# and .NET | Plumix.Material",
     description:
       "Scaffold, AppBar, buttons, TextField, NavigationBar, dialogs, pickers and DataTable — every Flutter Material widget, ported to C# for desktop and mobile.",
@@ -285,7 +341,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
     jsonLd: [
       breadcrumb([
         { name: "Home", path: "/" },
-        { name: "Controls", path: "/controls" },
+        { name: "Widgets", path: "/controls" },
         { name: "Material", path: "/controls/material" },
       ]),
     ],
@@ -293,7 +349,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/controls/cupertino": route({
     path: "/controls/cupertino",
-    updated: "2026-10-24",
+    updated: "2026-12-22",
     title: "Cupertino (iOS-style) controls in C# | Plumix.Cupertino",
     description:
       "CupertinoApp, navigation bars, tab scaffolds, pickers, text fields, sheets and context menus — Flutter's Cupertino library ported to C# for iOS-style apps.",
@@ -301,8 +357,38 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
     jsonLd: [
       breadcrumb([
         { name: "Home", path: "/" },
-        { name: "Controls", path: "/controls" },
+        { name: "Widgets", path: "/controls" },
         { name: "Cupertino", path: "/controls/cupertino" },
+      ]),
+    ],
+  }),
+
+  "/packages": route({
+    path: "/packages",
+    updated: "2026-12-22",
+    title: "Plumix packages on NuGet — UI, hosts, Bloc, Provider",
+    description:
+      "Every Plumix NuGet package with its install command: the framework, Material, Cupertino, Android and iOS hosts, Bloc, Provider, translations and sign-in.",
+    sitemap: { priority: 0.8, changefreq: "weekly" },
+    jsonLd: [
+      breadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Packages", path: "/packages" },
+      ]),
+    ],
+  }),
+
+  "/status": route({
+    path: "/status",
+    updated: "2026-12-22",
+    title: "Plumix status — what is ready and what is missing",
+    description:
+      "What you can build on today with the Plumix preview, what is not there yet, and how the native Android host measures on a real phone.",
+    sitemap: { priority: 0.7, changefreq: "weekly" },
+    jsonLd: [
+      breadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Status", path: "/status" },
       ]),
     ],
   }),
@@ -324,7 +410,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/netbench": route({
     path: "/netbench",
-    updated: "2026-11-23",
+    updated: "2026-12-22",
     title: "NetBench — HTTP load testing app for Android, iOS and desktop",
     description:
       "HTTP load testing from your phone or desktop: hundreds of concurrent users, live RPS, p50/p95/p99 latency and error rate. Built in C# with Plumix.",

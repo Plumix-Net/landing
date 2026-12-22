@@ -51,7 +51,7 @@ const NetBenchPrivacy = () => (
       <p>
         This data never leaves your device unless you choose to export or share it. Scenarios can be
         deleted in the app; uninstalling the app removes all of the data above. Request headers you enter — for example an{" "}
-        <code className="font-mono text-foreground">Authorization</code> token — are stored as plain
+        <code>Authorization</code> token — are stored as plain
         text inside the app's sandbox, so prefer short-lived test credentials.
       </p>
     </LegalSection>
@@ -87,7 +87,7 @@ const NetBenchPrivacy = () => (
         <li>
           <strong>Unencrypted (http://) connections</strong> — allowed on Android and iOS so you can test
           local and staging servers. NetBench uses them only for targets you enter with an{" "}
-          <code className="font-mono text-foreground">http://</code> address.
+          <code>http://</code> address.
         </li>
         <li>
           <strong>Local network (iOS)</strong> — iOS asks for it the first time you test an address on
