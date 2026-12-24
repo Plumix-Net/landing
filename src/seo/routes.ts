@@ -91,7 +91,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is Plumix production ready?",
-    a: "Plumix 3.47.0 is the first stable release. The framework, Material and Cupertino match Flutter 3.47.0, material_ui 1.11.1 and cupertino_ui 1.1.7, and the public API stays compatible until the port moves to the next Flutter release. NetBench, a load-testing app built on Plumix, is on the App Store and Google Play. Check the gaps first: native views, video and camera cannot be embedded on Android and iOS yet, and the ports of provider, bloc and slang are still in preview.",
+    a: "Plumix 3.47.0 is the first stable release. The framework, Material and Cupertino match Flutter 3.47.0, material_ui 1.11.1 and cupertino_ui 1.1.7, and the public API stays compatible until the port moves to the next Flutter release. NetBench, a load-testing app built on Plumix, is on the App Store and Google Play. Check the gaps first: native views, video and camera cannot be embedded on Android and iOS yet, and the ports of provider, bloc and slang are release candidates.",
   },
   {
     q: "Does Plumix support hot reload?",

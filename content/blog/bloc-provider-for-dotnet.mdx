@@ -7,16 +7,17 @@ missing.
 ## The packages
 
 Each package carries the version of the pub package it ports, with `-preview.N` until the port
-matches it in full.
+matches it in full. All seven are release candidates now: at parity, and being tried out in apps
+before the suffix goes away.
 
 | NuGet package | Ports | What it is |
 |---|---|---|
-| `Plumix.Provider` | `provider` 6.1.5 | `ChangeNotifierProvider`, `Consumer`, `context.Watch` |
+| `Plumix.Provider` | `provider` 6.1.5 | Every provider of the original, `Selector`, `context.Watch` |
 | `Plumix.Bloc.Core` | `bloc` 9.2.1 | `Cubit`, `Bloc`, observers. No UI dependency |
 | `Plumix.Bloc` | `flutter_bloc` 9.1.1 | `BlocProvider`, `BlocBuilder`, `BlocListener` and the rest |
 | `Plumix.Slang` | `slang_flutter` 4.19.0 | Translations that rebuild the tree on a locale switch |
-| `Plumix.GoogleSignIn` | `google_sign_in` 7.2.0 | Google ID token on Android and iOS |
-| `Plumix.SignInWithApple` | `sign_in_with_apple` 8.2.0 | The native Apple sign-in sheet on iOS |
+| `Plumix.GoogleSignIn` | `google_sign_in` 7.2.0 | Google ID and access tokens on Android and iOS |
+| `Plumix.SignInWithApple` | `sign_in_with_apple` 8.2.0 | The Apple sheet on iOS, Apple's web page on Android |
 | `Plumix.InAppPurchase` | `in_app_purchase` 3.3.1 | One API over StoreKit and Play Billing |
 
 All of them need the .NET 11 SDK.
@@ -45,7 +46,7 @@ Put it above the widgets that need it:
 
 ```csharp
 new ChangeNotifierProvider<CounterModel>(
-    notifier: new CounterModel(),
+    create: _ => new CounterModel(),
     child: new MyApp())
 ```
 
@@ -55,31 +56,29 @@ And read it the way you would in Dart:
 // In Build: subscribes, the widget rebuilds on change
 var counter = context.Watch<CounterModel>();
 
+// Subscribes to one value: rebuilds only when it changes
+var isEven = context.Select((CounterModel model) => model.Count % 2 == 0);
+
 // In a callback: reads once, no subscription
 context.Read<CounterModel>().Increment();
 ```
 
-`Consumer<T>` and `MultiProvider` are there too. In C#, `MultiProvider` takes factories, because a
-widget cannot be created without its child:
+`MultiProvider` takes a list of providers without children, as in Dart:
 
 ```csharp
 new MultiProvider(
-    child: new MyApp(),
     providers:
     [
-        child => new ChangeNotifierProvider<CounterModel>(new CounterModel(), child),
-        child => new Provider<AppConfig>(AppConfig.Default, child),
-    ])
+        new Provider<AppConfig>(create: _ => AppConfig.Load()),
+        new ChangeNotifierProvider<CounterModel>(create: _ => new CounterModel()),
+    ],
+    child: new MyApp())
 ```
 
-Three differences from Dart to know about:
-
-- `ChangeNotifierProvider` takes an instance and does not dispose it. There is no `create:` overload
-  yet, so the notifier's owner is whoever created it.
-- `Watch` and `Read` are constrained to `ChangeNotifier`. A plain value from `Provider<T>` is read
-  with `context.WatchValue<T>()` and `context.ReadValue<T>()`.
-- `Selector`, `context.select`, `ProxyProvider`, `FutureProvider` and `StreamProvider` are not
-  ported.
+`create:` is lazy: it runs when the value is first read. The provider disposes what it created when
+it leaves the tree, and leaves alone what you pass as `value:`. `Consumer`, `Selector`,
+`ProxyProvider`, `FutureProvider` and `StreamProvider` are there too, and the port is checked with the
+tests of the Dart package.
 
 ## Bloc
 
@@ -89,12 +88,8 @@ of its mobile state in cubits. A cubit translates almost one to one:
 ```csharp
 using Plumix.Bloc;
 
-public sealed class CounterCubit : Cubit<int>
+public sealed class CounterCubit() : Cubit<int>(0)
 {
-    public CounterCubit() : base(0)
-    {
-    }
-
     public void Increment() => Emit(State + 1);
 }
 ```
@@ -107,12 +102,12 @@ new BlocProvider<CounterCubit>(
 ```
 
 `BlocProvider` with `create:` owns the cubit and closes it when the provider leaves the tree. The
-other constructor, `bloc:`, takes an existing instance and leaves its lifetime alone. `Emit` skips a
+other constructor, `value:`, takes an existing instance and leaves its lifetime alone. `Emit` skips a
 state that equals the current one, so records make good states: they compare by value.
 
 The widget set matches `flutter_bloc`: `BlocBuilder` with `buildWhen`, `BlocListener` with
-`listenWhen`, `BlocConsumer`, `BlocSelector`, `RepositoryProvider`, `MultiBlocProvider` and
-`MultiRepositoryProvider`. Here is the listener side from NetBench's monitor screen, which replaces
+`listenWhen`, `BlocConsumer`, `BlocSelector`, `RepositoryProvider`, `MultiBlocProvider`,
+`MultiBlocListener` and `MultiRepositoryProvider`. Here is the listener side from NetBench's monitor screen, which replaces
 itself with the result screen when a run completes:
 
 ```csharp
@@ -125,9 +120,7 @@ new BlocConsumer<TestRunCubit, TestRunState>(
 
 ### Events and handlers
 
-A `Bloc` with events is where C# and Dart part ways a little. In Dart a handler is
-`(event, emit) async { ... }`. In C# it is a method that returns `ValueTask` and receives a
-`CancellationToken`:
+Handlers are registered in the constructor, one per event type:
 
 ```csharp
 public abstract record CounterEvent;
@@ -137,14 +130,7 @@ public sealed class CounterBloc : Bloc<CounterEvent, int>
 {
     public CounterBloc() : base(0)
     {
-        On<Incremented>(OnIncremented);
-    }
-
-    private ValueTask OnIncremented(
-        Incremented @event, IEmitter<int> emitter, CancellationToken cancellationToken)
-    {
-        emitter.Emit(State + @event.By);
-        return ValueTask.CompletedTask;
+        On<Incremented>((@event, emit) => emit.Emit(State + @event.By));
     }
 }
 ```
@@ -153,25 +139,24 @@ public sealed class CounterBloc : Bloc<CounterEvent, int>
 context.Read<CounterBloc>().Add(new Incremented(1));
 ```
 
-The token is the reason for the different shape. In Dart, event concurrency is a stream
-transformer from `bloc_concurrency`. Here it is a value, and cancellation is the thing .NET already
-has:
+C# objects are not callable, so Dart's `emit(state)` is `emit.Emit(state)`. The emitter has one
+member Dart's does not: a `CancellationToken`. It matters with the event transformers, which are the
+ones from `bloc_concurrency`:
 
 ```csharp
-On<QueryChanged>(OnQueryChangedAsync, EventTransformers.Restartable<QueryChanged>());
-
-private async ValueTask OnQueryChangedAsync(
-    QueryChanged @event, IEmitter<SearchState> emitter, CancellationToken cancellationToken)
-{
-    await Task.Delay(300, cancellationToken);
-    var results = await _api.SearchAsync(@event.Text, cancellationToken);
-    emitter.Emit(new SearchState(results));
-}
+On<QueryChanged>(
+    async (@event, emit) =>
+    {
+        await Task.Delay(300, emit.CancellationToken);
+        var results = await api.SearchAsync(@event.Text, emit.CancellationToken);
+        emit.Emit(new SearchState(results));
+    },
+    EventTransformers.Restartable<QueryChanged>());
 ```
 
 With `Restartable`, a new event cancels the handler that is still running: its token fires, the
 `Task.Delay` or the HTTP call throws `OperationCanceledException`, and the bloc swallows it. The
-other modes are `Sequential` (the default), `Concurrent` and `Droppable`.
+other modes are `Concurrent` (the default), `Sequential` and `Droppable`.
 
 ### The core has no UI in it
 
@@ -180,7 +165,7 @@ line. `Plumix.Bloc.Core` references nothing but the base class library, not even
 cubits run in a console tool, a test or a server:
 
 ```csharp
-using var cubit = new CounterCubit();
+await using var cubit = new CounterCubit();
 using var subscription = cubit.Stream.Subscribe(count => Console.WriteLine(count));
 cubit.Increment();
 ```
@@ -192,20 +177,17 @@ package and writes one `using`.
 
 | Dart | C# |
 |---|---|
-| `emit(state)` | `Emit(state)` in a cubit, `emitter.Emit(state)` in a handler |
-| `on<E>((event, emit) async { })` | `On<E>(handler)`, a `ValueTask` method with a `CancellationToken` |
+| `emit(state)` | `Emit(state)` in a cubit, `emit.Emit(state)` in a handler |
+| `on<E>((event, emit) async { })` | `On<E>(async (@event, emit) => { })` |
 | `transformer: restartable()` | `EventTransformers.Restartable<E>()` |
 | `bloc.stream.listen(...)` | `bloc.Stream.Subscribe(...)`; the stream is an `IObservable<TState>` |
-| `await bloc.close()` | `bloc.Close()`; blocs are `IDisposable` |
+| `await bloc.close()` | `await bloc.CloseAsync()`; blocs are `IAsyncDisposable` |
 | `Bloc.observer = ...` | `Bloc.Observer = ...` |
 | `context.read<T>()`, `context.watch<T>()` | `context.Read<T>()`, `context.Watch<T>()` |
+| `BlocProvider.value(value: x)` | `new BlocProvider<T>(value: x)` |
 
 Streams map to `IObservable<T>` with no Rx dependency. As in Dart, a new subscriber does not get the
 current state replayed; read `State` for that.
-
-Not ported yet: `MultiBlocListener`. And one behaviour differs: the `context.Select` extension
-subscribes to the whole bloc, so the widget rebuilds on every state change. Use `BlocSelector` when
-you need to rebuild only for a slice.
 
 ## Slang
 
@@ -248,13 +230,14 @@ public override Widget Build(BuildContext context)
 ```
 
 `LocaleSettings<Strings>.SetLocale(new CultureInfo("ru-RU"))` then rebuilds every widget that read a
-string. The bridge uses static abstract interface members instead of reflection, so it survives
+string. `UseDeviceLocale()` picks the language from the device's list and follows its changes. The
+bridge uses static abstract interface members instead of reflection, so it survives
 trimming and Native AOT. Reference `Slang.Net` yourself next to `Plumix.Slang`.
 
 ## Platform plugins
 
-The three newest packages are plugins: they call platform APIs, so they have nothing to do with
-widgets and do not depend on Plumix at all.
+The three newest packages are plugins: they call platform APIs. The purchases package does not depend
+on Plumix at all; the two sign-in packages bring a widget each, an avatar and Apple's button.
 
 Flutter plugins talk to native code over platform channels. In .NET the platform APIs are already
 callable from C#, so a plugin here is a multi-targeted library. The `net11.0` build carries the API
@@ -281,28 +264,28 @@ catch (GoogleSignInException e) when (e.Code == GoogleSignInExceptionCode.Cancel
 ```
 
 On Android it goes through Credential Manager. On iOS it does not embed Google's SDK: it runs the
-OAuth flow with PKCE in `ASWebAuthenticationSession` and keeps the refresh token in the Keychain.
+OAuth flow with PKCE in `ASWebAuthenticationSession` and keeps the refresh token in the Keychain. The
+authorization client gives access tokens for Google APIs and server auth codes for your backend.
 
 **Sign in with Apple** shows the system sheet and returns the identity token and authorization
-code. It is iOS only; the web flow that the Dart package uses on Android is not ported.
+code. On Android there is no such sheet, so it opens Apple's page in a Custom Tab, as the Dart
+package does; your server redirects the answer back to the app.
 
 **In-app purchases** put StoreKit and Play Billing behind the `in_app_purchase` API: a purchase
-stream you subscribe to at startup, product queries, and `BuyNonConsumableAsync`. On iOS it uses
-StoreKit 1, because StoreKit 2 is a Swift-only API that .NET cannot bind.
+stream you subscribe to at startup, product queries, and `BuyNonConsumableAsync`. What only one store
+has, such as Play's in-app messages or the App Store's offer codes, is in its platform addition. On iOS
+it uses StoreKit 1, because StoreKit 2 is a Swift-only API that .NET cannot bind.
 
-All three are previews, and the changelog shows why that label is honest. The first in-app purchase
-release hung on every product query on Android: the binding's callback constructed a Java class
-that lost its no-argument constructor in a newer Billing library, the callback threw, and the task
-never completed. `3.3.1-preview.2` queries through its own listener and fails the task if the
-callback throws.
+Plugins break in ways a unit test does not show. The first in-app purchase preview hung on every
+product query on Android: the binding's callback constructed a Java class that lost its no-argument
+constructor in a newer Billing library, the callback threw, and the task never completed. That is why
+these are release candidates: the calls run on an emulator and a simulator, and real sign-ins and
+purchases come before the stable versions.
 
 ## What is missing
 
 - Most of pub.dev. Seven packages are a start.
-- The gaps named above: `Selector` and the proxy providers, `MultiBlocListener`, Google's
-  authorization client, Apple sign-in outside iOS.
-- Tests of the widget packages are thinner than the framework's. The framework ports Flutter's own
-  test files; these packages have regression tests for the core behaviour so far.
+- StoreKit 2, and the sign-in plugins on macOS and the web.
 
 ## Try it
 

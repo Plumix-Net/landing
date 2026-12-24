@@ -68,7 +68,7 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
     packages: [
       {
         name: "Plumix.Provider",
-        desc: "ChangeNotifierProvider, Consumer, context.Watch and context.Read.",
+        desc: "Every provider of the original, Consumer, Selector, context.Watch, Read and Select.",
         ports: "provider 6.1.5",
         preview: true,
       },
@@ -95,17 +95,17 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
   {
     id: "platform",
     title: "Platform services",
-    intro: "They call Android and iOS APIs directly and do not depend on Plumix.",
+    intro: "They call Android and iOS APIs directly. The purchases package works without Plumix.",
     packages: [
       {
         name: "Plumix.GoogleSignIn",
-        desc: "A Google ID token for your backend, on Android and iOS.",
+        desc: "Google ID tokens for your backend and access tokens for Google APIs, on Android and iOS.",
         ports: "google_sign_in 7.2.0",
         preview: true,
       },
       {
         name: "Plumix.SignInWithApple",
-        desc: "The native Apple sign-in sheet, on iOS.",
+        desc: "The native Apple sheet on iOS, Apple's web page on Android, and the button.",
         ports: "sign_in_with_apple 8.2.0",
         preview: true,
       },

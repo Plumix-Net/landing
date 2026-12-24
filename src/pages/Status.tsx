@@ -17,7 +17,7 @@ const MISSING = [
   "Video, camera and embedded native views on Android and iOS. The native hosts have no external textures yet.",
   "Vulkan on Android. Impeller draws through OpenGL ES.",
   "Apple Pencil handwriting (Scribble) in text fields on iOS.",
-  "Most of pub.dev. Ports exist for provider, bloc, slang, sign-in and in-app purchases, all still in preview.",
+  "Most of pub.dev. Ports exist for provider, bloc, slang, sign-in and in-app purchases, all release candidates for now.",
 ];
 
 const MEASUREMENTS = [

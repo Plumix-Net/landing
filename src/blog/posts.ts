@@ -56,6 +56,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description:
       "Ports of provider, bloc, flutter_bloc and slang for Plumix, plus sign-in and in-app purchase plugins: how the Dart APIs map to C# and what is missing.",
     date: "2026-12-15",
+    updated: "2026-12-24",
     tags: ["state-management", "packages"],
     minutes: 10,
   },

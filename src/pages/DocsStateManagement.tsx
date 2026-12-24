@@ -17,23 +17,22 @@ public class CounterModel : ChangeNotifier
 }`;
 
 const provideCode = `new ChangeNotifierProvider<CounterModel>(
-    notifier: new CounterModel(),
+    create: _ => new CounterModel(),
     child: new MyApp())`;
 
 const readCode = `// In Build: subscribes, so the widget rebuilds on change.
 var counter = context.Watch<CounterModel>();
+
+// Subscribes to one value: rebuilds only when it changes.
+var isEven = context.Select((CounterModel model) => model.Count % 2 == 0);
 
 // In a callback: reads once, no subscription.
 context.Read<CounterModel>().Increment();`;
 
 const cubitCode = `using Plumix.Bloc;
 
-public sealed class CounterCubit : Cubit<int>
+public sealed class CounterCubit() : Cubit<int>(0)
 {
-    public CounterCubit() : base(0)
-    {
-    }
-
     public void Increment() => Emit(State + 1);
 }`;
 
@@ -92,7 +91,8 @@ const DocsStateManagement = () => (
     <p>Then read it from the context:</p>
     <CodeBlock code={readCode} language="csharp" />
     <p>
-      <code>ChangeNotifierProvider</code> does not dispose the notifier you pass in. Whoever created it owns it.
+      <code>create:</code> runs when the model is first read, and the provider disposes the model when it leaves the
+      tree. An object you already have goes in as <code>value:</code> and stays yours to dispose.
     </p>
 
     <H2 id="bloc">Bloc</H2>
@@ -105,18 +105,23 @@ const DocsStateManagement = () => (
     </p>
     <CodeBlock code={blocCode} language="csharp" />
     <p>
-      <code>Emit</code> skips a state equal to the current one, so records make good states. The core,{" "}
+      <code>Emit</code> skips a state equal to the current one, so records make good states. <code>context.Read</code>,{" "}
+      <code>Watch</code> and <code>Select</code> work with blocs too. The core,{" "}
       <code>Plumix.Bloc.Core</code>, has no UI dependency: the same cubits run in a console app, a server or a test.
     </p>
 
-    <H2 id="missing">What is not ported</H2>
+    <H2 id="differences">Differences from Dart</H2>
     <ul>
       <li>
-        Provider: <code>Selector</code>, <code>context.select</code> and the proxy, future and stream providers.
+        Named constructors become arguments: <code>ChangeNotifierProvider.value(value: x)</code> is{" "}
+        <code>new ChangeNotifierProvider&lt;T&gt;(value: x)</code>.
       </li>
       <li>
-        Bloc: <code>MultiBlocListener</code>. <code>context.Select</code> subscribes to the whole bloc, so use{" "}
-        <code>BlocSelector</code> to rebuild for a slice.
+        In a bloc's handler, <code>emit(state)</code> is <code>emit.Emit(state)</code>. The emitter also has a{" "}
+        <code>CancellationToken</code>.
+      </li>
+      <li>
+        <code>close()</code> is <code>CloseAsync()</code>.
       </li>
     </ul>
     <p>
