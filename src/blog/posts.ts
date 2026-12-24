@@ -37,6 +37,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description:
       "A Flutter-style widget tree in C#, one activity on Android and one view controller on iOS: dotnet new plumix-app from install to Native AOT.",
     date: "2026-12-15",
+    updated: "2026-12-24",
     tags: ["tutorial", "android", "ios"],
     minutes: 9,
   },
@@ -74,7 +75,7 @@ export const BLOG_POSTS: BlogPost[] = [
     description:
       "Can you write Flutter in C#? A survey of every route in 2026 — Flet bridges, transpilers, MVU libraries and Plumix — and what each one really gives you.",
     date: "2026-10-24",
-    updated: "2026-11-23",
+    updated: "2026-12-24",
     tags: ["flutter", "dotnet", "comparison"],
     minutes: 8,
   },

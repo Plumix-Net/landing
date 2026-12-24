@@ -20,7 +20,7 @@ export const SITE_URL = "https://plumix.net";
 export const GITHUB_URL = "https://github.com/Plumix-Net/Plumix";
 export const DIVERGENCES_URL = `${GITHUB_URL}/blob/main/docs/ai/DIVERGENCES.md`;
 /** Latest Plumix release on NuGet, shown in the header. After a bump run sync:changelog and sync:widgets. */
-export const PLUMIX_VERSION = "3.47.0-preview.3";
+export const PLUMIX_VERSION = "3.47.0.2";
 /** Rendered by scripts/prerender.mjs. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
@@ -91,7 +91,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is Plumix production ready?",
-    a: "Not yet. Plumix is in preview: packages carry the version of the upstream they port (Plumix 3.47.0-preview for Flutter 3.47.0) and keep the -preview suffix until the port matches it in full. The framework core, rendering, gestures, navigation, scrolling, and the Material and Cupertino libraries are strict ports of Flutter 3.47, and the native Android and iOS hosts have shipped. The next step is the API freeze, followed by the parity releases. NetBench, a load-testing app built on the previews, is on the App Store and Google Play.",
+    a: "Plumix 3.47.0 is the first stable release. The framework, Material and Cupertino match Flutter 3.47.0, material_ui 1.11.1 and cupertino_ui 1.1.7, and the public API stays compatible until the port moves to the next Flutter release. NetBench, a load-testing app built on Plumix, is on the App Store and Google Play. Check the gaps first: native views, video and camera cannot be embedded on Android and iOS yet, and the ports of provider, bloc and slang are still in preview.",
   },
   {
     q: "Does Plumix support hot reload?",
@@ -144,7 +144,7 @@ const techArticle = (path: string, headline: string, description: string) => ({
 export const ROUTE_SEO: Record<string, RouteSeo> = {
   "/": route({
     path: "/",
-    updated: "2026-12-22",
+    updated: "2026-12-24",
     title: "Plumix — Flutter-like UI framework for C#",
     description:
       "Plumix brings Flutter's Widget → Element → RenderObject architecture to .NET 11. Build desktop and mobile UIs in C# with the same mental model as Flutter.",
@@ -302,7 +302,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/controls": route({
     path: "/controls",
-    updated: "2026-12-22",
+    updated: "2026-12-24",
     title: "Widget index — every Plumix widget for C#",
     description:
       "All 548 public widgets in Plumix, Plumix.Material and Plumix.Cupertino, each with its C# source and the Flutter file it ports.",
@@ -365,7 +365,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/packages": route({
     path: "/packages",
-    updated: "2026-12-22",
+    updated: "2026-12-24",
     title: "Plumix packages on NuGet — UI, hosts, Bloc, Provider",
     description:
       "Every Plumix NuGet package with its install command: the framework, Material, Cupertino, Android and iOS hosts, Bloc, Provider, translations and sign-in.",
@@ -380,10 +380,10 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/status": route({
     path: "/status",
-    updated: "2026-12-22",
+    updated: "2026-12-24",
     title: "Plumix status — what is ready and what is missing",
     description:
-      "What you can build on today with the Plumix preview, what is not there yet, and how the native Android host measures on a real phone.",
+      "What you can build on today with Plumix, what is not there yet, and how the native Android host measures on a real phone.",
     sitemap: { priority: 0.7, changefreq: "weekly" },
     jsonLd: [
       breadcrumb([
@@ -395,7 +395,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/changelog": route({
     path: "/changelog",
-    updated: "2026-10-24",
+    updated: "2026-12-24",
     title: "Plumix changelog — releases and Flutter parity notes",
     description:
       "Every Plumix release: new Flutter ports, Material and Cupertino controls, host changes, and each breaking change called out by name.",

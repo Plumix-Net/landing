@@ -5,7 +5,9 @@ export interface PlumixPackage {
   desc: string;
   /** Upstream the package ports and versions itself after. */
   ports?: string;
-  /** Overrides `dotnet add package <name> --prerelease`. */
+  /** Only prerelease versions are on NuGet, so the install command needs `--prerelease`. */
+  preview?: boolean;
+  /** Overrides `dotnet add package <name>`. */
   install?: string;
 }
 
@@ -68,21 +70,25 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
         name: "Plumix.Provider",
         desc: "ChangeNotifierProvider, Consumer, context.Watch and context.Read.",
         ports: "provider 6.1.5",
+        preview: true,
       },
       {
         name: "Plumix.Bloc",
         desc: "BlocProvider, BlocBuilder, BlocListener and the rest of the widget set.",
         ports: "flutter_bloc 9.1.1",
+        preview: true,
       },
       {
         name: "Plumix.Bloc.Core",
         desc: "Cubit and Bloc with no UI dependency, for shared logic, servers and tests.",
         ports: "bloc 9.2.1",
+        preview: true,
       },
       {
         name: "Plumix.Slang",
         desc: "Typed translations that rebuild the tree when the locale changes.",
         ports: "slang_flutter 4.19.0",
+        preview: true,
       },
     ],
   },
@@ -95,16 +101,19 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
         name: "Plumix.GoogleSignIn",
         desc: "A Google ID token for your backend, on Android and iOS.",
         ports: "google_sign_in 7.2.0",
+        preview: true,
       },
       {
         name: "Plumix.SignInWithApple",
         desc: "The native Apple sign-in sheet, on iOS.",
         ports: "sign_in_with_apple 8.2.0",
+        preview: true,
       },
       {
         name: "Plumix.InAppPurchase",
         desc: "One API over StoreKit and Play Billing.",
         ports: "in_app_purchase 3.3.1",
+        preview: true,
       },
     ],
   },
@@ -119,5 +128,6 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
   },
 ];
 
-export const installCommand = (p: PlumixPackage) => p.install ?? `dotnet add package ${p.name} --prerelease`;
+export const installCommand = (p: PlumixPackage) =>
+  p.install ?? `dotnet add package ${p.name}${p.preview ? " --prerelease" : ""}`;
 export const nugetUrl = (p: PlumixPackage) => `https://www.nuget.org/packages/${p.name}/`;

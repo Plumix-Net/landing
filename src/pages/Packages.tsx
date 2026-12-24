@@ -12,8 +12,8 @@ const Packages = () => (
     <div className="container py-12 md:py-16">
       <PageHeader title="Packages">
         <p>
-          Everything is on NuGet and in preview. A package carries the version of what it ports, so Plumix 3.47.0 is a
-          port of Flutter 3.47.0. The <Link className="link" to="/docs">template</Link> adds the ones a new app needs.
+          Everything is on NuGet. A package carries the version of what it ports, so Plumix 3.47.0 is a port of Flutter
+          3.47.0. Packages that install with <code>--prerelease</code> do not match their original in full yet. The <Link className="link" to="/docs">template</Link> adds the ones a new app needs.
         </p>
       </PageHeader>
 

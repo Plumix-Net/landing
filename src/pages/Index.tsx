@@ -64,7 +64,7 @@ const Index = () => (
       <h2 className="h-section">How we know it behaves like Flutter</h2>
       <dl className="grid gap-y-7">
         <div className="border-t-2 border-foreground pt-4">
-          <dt className="text-xl font-bold">About 12,800 tests</dt>
+          <dt className="text-xl font-bold">About 28,400 tests</dt>
           <dd className="mt-1.5 text-muted-foreground">
             Many are Flutter's own test files, ported together with the widget they cover.
           </dd>
@@ -82,9 +82,9 @@ const Index = () => (
         <div className="border-t-2 border-foreground pt-4">
           <dt className="text-xl font-bold">The version names the Flutter release</dt>
           <dd className="mt-1.5 text-muted-foreground">
-            Plumix 3.47.0 ports Flutter 3.47.0. It stays a preview until the port matches in full.{" "}
+            Plumix 3.47.0 ports Flutter 3.47.0. A fourth number counts Plumix's own fixes.{" "}
             <Link className="link" to="/status">
-              See what is left
+              See what is missing
             </Link>
             .
           </dd>

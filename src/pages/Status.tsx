@@ -5,6 +5,7 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { DIVERGENCES_URL, GITHUB_URL } from "@/seo/routes";
 
 const READY = [
+  "A stable API. It stays compatible until Plumix moves to the next Flutter release.",
   "The widget, element and render layers, gestures, focus, navigation, scrolling and slivers.",
   "Every widget family in Flutter's Material and Cupertino libraries.",
   "Android and iOS hosts with text input, autofill, accessibility and state restoration ported from Flutter's engine.",
@@ -13,11 +14,10 @@ const READY = [
 ];
 
 const MISSING = [
-  "A stable API. It can still change to get closer to Flutter; breaking changes are named in the changelog.",
   "Video, camera and embedded native views on Android and iOS. The native hosts have no external textures yet.",
   "Vulkan on Android. Impeller draws through OpenGL ES.",
-  "The newest Material and Cupertino details. The ports were checked against version 1.0.0 of both libraries, and later changes are being ported.",
-  "Most of pub.dev. Ports exist for provider, bloc, slang, sign-in and in-app purchases.",
+  "Apple Pencil handwriting (Scribble) in text fields on iOS.",
+  "Most of pub.dev. Ports exist for provider, bloc, slang, sign-in and in-app purchases, all still in preview.",
 ];
 
 const MEASUREMENTS = [
@@ -46,8 +46,8 @@ const Status = () => (
     <div className="container py-12 md:py-16">
       <PageHeader title="Status">
         <p>
-          Plumix is in preview. NetBench, built on these previews, is on the App Store and Google Play. This page says
-          what you can rely on and what would stop you.
+          Plumix is stable since 3.47.0. NetBench, built on it, is on the App Store and Google Play. This page says what
+          you can rely on and what would stop you.
         </p>
       </PageHeader>
 
@@ -95,8 +95,9 @@ const Status = () => (
       <section className="mt-16 max-w-3xl">
         <h2 className="text-2xl font-bold tracking-tight">What comes next</h2>
         <p className="mt-3 leading-relaxed">
-          The public API gets frozen first. Then each package drops its preview suffix once it matches the release it
-          ports: Plumix 3.47.0, Plumix.Material 1.11.1 and Plumix.Cupertino 1.1.7.
+          Plumix 3.47.0, Plumix.Material 1.11.1 and Plumix.Cupertino 1.1.7 match the releases they port. Until the next
+          Flutter release is ported, updates only fix bugs and add a fourth number, as in 3.47.0.2. The open work is in
+          the hosts, native views first.
         </p>
         <p className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
           <a className="link" href={`${GITHUB_URL}/blob/main/docs/FRAMEWORK_PLAN.md`} target="_blank" rel="noreferrer">
