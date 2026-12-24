@@ -20,7 +20,7 @@ export const SITE_URL = "https://plumix.net";
 export const GITHUB_URL = "https://github.com/Plumix-Net/Plumix";
 export const DIVERGENCES_URL = `${GITHUB_URL}/blob/main/docs/ai/DIVERGENCES.md`;
 /** Latest Plumix release on NuGet, shown in the header. After a bump run sync:changelog and sync:widgets. */
-export const PLUMIX_VERSION = "3.47.0.2";
+export const PLUMIX_VERSION = "3.47.0.3";
 /** Rendered by scripts/prerender.mjs. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
