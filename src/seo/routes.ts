@@ -410,10 +410,10 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
 
   "/netbench": route({
     path: "/netbench",
-    updated: "2026-12-22",
+    updated: "2026-12-24",
     title: "NetBench — HTTP load testing app for Android, iOS and desktop",
     description:
-      "HTTP load testing from your phone or desktop: hundreds of concurrent users, live RPS, p50/p95/p99 latency and error rate. Built in C# with Plumix.",
+      "HTTP load testing from your phone or desktop: live RPS, latency percentiles and error rate, every run compared with a baseline. Built in C# with Plumix.",
     sitemap: { priority: 0.9, changefreq: "monthly" },
     jsonLd: [
       breadcrumb([

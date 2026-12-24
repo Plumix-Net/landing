@@ -1,12 +1,12 @@
 import home from "@/assets/netbench/home.webp";
-import monitor from "@/assets/netbench/monitor.webp";
 import result from "@/assets/netbench/result.webp";
+import run from "@/assets/netbench/run.webp";
 import { cn } from "@/lib/utils";
 
 const SCREENS = [
-  { src: home, alt: "NetBench home screen on iPhone: saved scenarios with their last error rate and throughput" },
-  { src: monitor, alt: "NetBench during a run: 1,090 requests per second, p95 latency 46 ms, error rate 0.4%" },
-  { src: result, alt: "NetBench report: average throughput, latency percentiles and a latency distribution" },
+  { src: home, alt: "NetBench on iPhone: saved scenarios, each with the p95 latency and errors of its last run" },
+  { src: run, alt: "NetBench during a run: errors, p95 latency and requests per second next to the baseline, with a live chart" },
+  { src: result, alt: "NetBench result: errors are up 0.3 pp and p99 is up 126 ms since the baseline, with a table of differences" },
 ];
 
 /** App Store screenshots of the iOS app (NetBench/fastlane/screenshots/ios), cropped to the device. */
@@ -18,7 +18,7 @@ export const NetBenchScreens = ({ className, eager = false }: { className?: stri
         src={s.src}
         alt={s.alt}
         width={640}
-        height={1370}
+        height={1371}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
         className="h-auto w-full"

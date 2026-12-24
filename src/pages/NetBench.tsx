@@ -20,11 +20,11 @@ const useCases = [
   },
   {
     title: "On-call sanity check from your phone",
-    desc: "Paste a URL into Quick test, run a short burst and see RPS, p95 and error rate on one screen. Enough to tell \"prod is slow\" from \"my Wi-Fi is slow\" without opening a laptop.",
+    desc: "Enter a URL, run a short burst and see RPS, p95 and error rate on one screen. Enough to tell \"prod is slow\" from \"my Wi-Fi is slow\" without opening a laptop.",
   },
   {
     title: "Before and after a deploy",
-    desc: "Run the same scenario on the old and the new build and put the two reports side by side on the desktop. Regressions in latency or error rate show up as numbers, not impressions.",
+    desc: "Mark the run on the old build as the baseline, then run the same scenario on the new one. NetBench says what got worse, in latency and in error rate.",
   },
   {
     title: "Finding the breaking point",
@@ -75,8 +75,8 @@ const steps = [
     items: [
       "Summary of latency, throughput and errors",
       "Latency-over-time chart and status-code table",
-      "Desktop: compare two runs side by side",
-      "Export to JSON, CSV or HTML; copy a summary on mobile",
+      "Every run compared with your baseline",
+      "Export to JSON, CSV or HTML",
     ],
   },
 ];
@@ -169,8 +169,8 @@ const NetBench = () => (
       <div>
         <h1 className="h-page md:text-6xl">NetBench: HTTP load testing from your phone</h1>
         <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-          Hit an API with hundreds of concurrent users and watch throughput, latency percentiles and errors update live.
-          Compare runs on the desktop, or check production from your phone while you're on call.
+          Put load on an API and watch throughput, latency and errors update live. Check production with up to 50 users
+          from your phone while you're on call, or run hundreds from the desktop.
         </p>
         <div className="mt-7">
           <StoreButtons />
@@ -210,14 +210,14 @@ const NetBench = () => (
     <section className="bg-band">
       <div className="container py-16 md:py-24">
         <div className="max-w-2xl">
-          <h2 className="h-section">Compare two runs on the desktop</h2>
+          <h2 className="h-section">Compare every run with a baseline</h2>
           <p className="mt-4 text-muted-foreground">
-            Put the reports of the old and the new build next to each other. Export any run to JSON, CSV or HTML.
+            Set one run as the baseline, or pick any other to compare with. Export a run to JSON, CSV or HTML.
           </p>
         </div>
         <img
           src={desktopCompare}
-          alt="NetBench on macOS comparing two reports: throughput, p95 latency, errors and the latency distribution of each"
+          alt="NetBench on macOS comparing a run with its baseline: errors are up 0.2 pp, p95 is up 13 ms, with both runs on one chart"
           width={1680}
           height={1093}
           loading="lazy"
