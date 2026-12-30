@@ -20,7 +20,7 @@ export const SITE_URL = "https://plumix.net";
 export const GITHUB_URL = "https://github.com/Plumix-Net/Plumix";
 export const DIVERGENCES_URL = `${GITHUB_URL}/blob/main/docs/ai/DIVERGENCES.md`;
 /** Latest Plumix release on NuGet, shown in the header. After a bump run sync:changelog and sync:widgets. */
-export const PLUMIX_VERSION = "3.47.0.5";
+export const PLUMIX_VERSION = "3.50.4";
 /** Rendered by scripts/prerender.mjs. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
@@ -91,7 +91,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is Plumix production ready?",
-    a: "Plumix has been stable since 3.47.0. The framework, Material and Cupertino match Flutter 3.47.0, material_ui 1.14.0 and cupertino_ui 1.1.8, and breaking changes come only when a port moves to a newer Flutter, material_ui or cupertino_ui; the changelog marks them. NetBench, a load-testing app built on Plumix, is on the App Store and Google Play. Check the gaps first: native views, video and camera cannot be embedded on Android and iOS yet, and the ports of provider, bloc and slang are release candidates.",
+    a: "Plumix has been stable since 3.47.0. The framework, Material and Cupertino match Flutter 3.50.4, material_ui 1.14.0 and cupertino_ui 1.1.8, and breaking changes come only when a port moves to a newer Flutter, material_ui or cupertino_ui; the changelog marks them. NetBench, a load-testing app built on Plumix, is on the App Store and Google Play. Check the gaps first: native views, video and camera cannot be embedded on Android and iOS yet, and the ports of provider, bloc and slang are release candidates.",
   },
   {
     q: "Does Plumix support hot reload?",

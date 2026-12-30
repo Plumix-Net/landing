@@ -82,7 +82,7 @@ const Index = () => (
         <div className="border-t-2 border-foreground pt-4">
           <dt className="text-xl font-bold">The version names the Flutter release</dt>
           <dd className="mt-1.5 text-muted-foreground">
-            Plumix 3.47.0 ports Flutter 3.47.0. A fourth number counts Plumix's own fixes.{" "}
+            Plumix 3.50.4 ports Flutter 3.50.4. A fourth number counts Plumix's own fixes.{" "}
             <Link className="link" to="/status">
               See what is missing
             </Link>

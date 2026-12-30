@@ -18,7 +18,7 @@ export interface PackageGroup {
   packages: PlumixPackage[];
 }
 
-const FLUTTER = "Flutter 3.47.0";
+const FLUTTER = "Flutter 3.50.4";
 
 export const PACKAGE_GROUPS: PackageGroup[] = [
   {
