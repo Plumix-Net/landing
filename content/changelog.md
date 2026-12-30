@@ -1,4 +1,8 @@
 
+## v3.50.4.1 — 2026-12-30
+- Android: the TalkBack focus frame follows the focus instead of staying on the first element (`AccessibilityBridge`).
+- Android: TalkBack announces a live region that has just appeared, not only a changed one (`AccessibilityBridge`).
+
 ## v3.50.4 (Plumix.Material 1.14.0.1, Plumix.Cupertino 1.1.8.1) — 2026-12-30
 - The core follows Flutter 3.50.4 (was 3.47.0). Upgrading: `docs/MIGRATION.md`.
 - `Plumix.Material` and `Plumix.Cupertino` are rebuilt for the new core; their upstream versions did not move.
