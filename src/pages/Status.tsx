@@ -95,9 +95,9 @@ const Status = () => (
       <section className="mt-16 max-w-3xl">
         <h2 className="text-2xl font-bold tracking-tight">What comes next</h2>
         <p className="mt-3 leading-relaxed">
-          Plumix 3.47.0, Plumix.Material 1.11.1 and Plumix.Cupertino 1.1.7 match the releases they port. Until the next
-          Flutter release is ported, updates only fix bugs and add a fourth number, as in 3.47.0.2. The open work is in
-          the hosts, native views first.
+          Plumix 3.47.0, Plumix.Material 1.14.0 and Plumix.Cupertino 1.1.8 match the releases they port. A
+          package takes a new version when a newer upstream release is ported, and breaking changes come only then. Our
+          own fixes add a fourth number, as in 3.47.0.2. The open work is in the hosts, native views first.
         </p>
         <p className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
           <a className="link" href={`${GITHUB_URL}/blob/main/docs/FRAMEWORK_PLAN.md`} target="_blank" rel="noreferrer">

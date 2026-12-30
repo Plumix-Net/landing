@@ -34,12 +34,12 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
       {
         name: "Plumix.Material",
         desc: "Flutter's Material library with Material 2 and 3 theming, 8,825 icons and 119 locales.",
-        ports: "material_ui 1.11.1",
+        ports: "material_ui 1.14.0",
       },
       {
         name: "Plumix.Cupertino",
         desc: "Flutter's iOS-style library: navigation bars, tab scaffolds, pickers, sheets and context menus.",
-        ports: "cupertino_ui 1.1.7",
+        ports: "cupertino_ui 1.1.8",
       },
     ],
   },
@@ -69,19 +69,19 @@ export const PACKAGE_GROUPS: PackageGroup[] = [
       {
         name: "Plumix.Provider",
         desc: "Every provider of the original, Consumer, Selector, context.Watch, Read and Select.",
-        ports: "provider 6.1.5",
+        ports: "provider 6.1.6",
         preview: true,
       },
       {
         name: "Plumix.Bloc",
         desc: "BlocProvider, BlocBuilder, BlocListener and the rest of the widget set.",
-        ports: "flutter_bloc 9.1.1",
+        ports: "flutter_bloc 9.1.4",
         preview: true,
       },
       {
         name: "Plumix.Bloc.Core",
         desc: "Cubit and Bloc with no UI dependency, for shared logic, servers and tests.",
-        ports: "bloc 9.2.1",
+        ports: "bloc 9.2.3",
         preview: true,
       },
       {

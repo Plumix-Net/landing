@@ -230,8 +230,8 @@ export const FEATURED: Record<Category, { title: string; widgets: Record<string,
 /** Release tags of the pinned upstreams; bump with the Plumix pins. */
 const DART_ROOTS: [prefix: string, url: string][] = [
   ["flutter/", "https://github.com/flutter/flutter/blob/3.47.0/"],
-  ["material_ui/", "https://github.com/flutter/packages/blob/material_ui-v1.11.1/packages/material_ui/"],
-  ["cupertino_ui/", "https://github.com/flutter/packages/blob/cupertino_ui-v1.1.7/packages/cupertino_ui/"],
+  ["material_ui/", "https://github.com/flutter/packages/blob/material_ui-v1.14.0/packages/material_ui/"],
+  ["cupertino_ui/", "https://github.com/flutter/packages/blob/cupertino_ui-v1.1.8/packages/cupertino_ui/"],
 ];
 
 export const dartUrl = (path: string): string | undefined => {
